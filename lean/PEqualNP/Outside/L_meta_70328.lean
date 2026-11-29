@@ -1,28 +1,22 @@
-import Mathlib
 import PEqualNP.Defs
 
-theorem PEqualNP.Outside.L_meta_70328 : (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+open PEqualNP.CircuitLowerBounds
+
+namespace PEqualNP.Outside.L_meta_70328_aux
+
+def circ : Circuit :=
+  ⟨[⟨.or, [5, 6]⟩, ⟨.or, [10, 7]⟩, ⟨.and, [1, 11]⟩, ⟨.or, [10, 8]⟩, ⟨.and, [2, 13]⟩, ⟨.or, [5, 7]⟩, ⟨.or, [15, 8]⟩, ⟨.and, [3, 16]⟩, ⟨.or, [6, 7]⟩, ⟨.or, [18, 8]⟩, ⟨.and, [4, 19]⟩, ⟨.or, [12, 14]⟩, ⟨.or, [21, 17]⟩, ⟨.or, [22, 20]⟩], 23⟩
+
+end PEqualNP.Outside.L_meta_70328_aux
+
+theorem PEqualNP.Outside.L_meta_70328 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.FanInTwo C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 14 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 15117536 (5 * i.val + j.val)) C) := by
-  refine ⟨⟨[
-    ⟨.and, [2, 7]⟩,
-    ⟨.or, [0, 10]⟩,
-    ⟨.and, [1, 8]⟩,
-    ⟨.or, [9, 11]⟩,
-    ⟨.or, [12, 13]⟩,
-    ⟨.and, [3, 6]⟩,
-    ⟨.and, [6, 15]⟩,
-    ⟨.and, [15, 16]⟩,
-    ⟨.and, [16, 17]⟩,
-    ⟨.not, [18]⟩,
-    ⟨.and, [4, 5]⟩,
-    ⟨.or, [14, 20]⟩,
-    ⟨.not, [21]⟩,
-    ⟨.and, [19, 22]⟩
-  ], 23⟩, ?_, ?_, ?_, ?_⟩
-  · simp [PEqualNP.MetaComplexity.FanInTwo]
-  · decide
-  · decide
-  · decide +kernel
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 15117536 (5 * i.val + j.val)) C := by
+  refine ⟨PEqualNP.Outside.L_meta_70328_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_70328_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
