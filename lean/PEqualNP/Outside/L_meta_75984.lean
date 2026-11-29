@@ -1,27 +1,11 @@
 import PEqualNP.Defs
 
+open PEqualNP.CircuitLowerBounds
+
 namespace PEqualNP.Outside.L_meta_75984_aux
 
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
-
-def witness : Circuit :=
-  ⟨[⟨PEqualNP.CircuitLowerBounds.GateOp.or, [2, 4]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [1, 12]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [5, 12]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [0, 13]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [3, 14]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [14, 7]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [15, 8]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [13, 9]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [16, 10]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [4, 11]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [17, 18]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [22, 19]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [23, 20]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [24, 21]⟩], 25⟩
-
-def okOp (g : Gate) : Bool :=
-  match g.op with
-  | .and | .or => true
-  | _ => false
-
-theorem okOpSound (g : Gate) (ok : okOp g = true) : g.op = .and ∨ g.op = .or := by
-  cases h : g.op <;> simp [okOp, h] at ok ⊢
-
-theorem witnessOk : Monotone2 witness := by
-  have legal : witness.gates.all (fun g => okOp g && decide (g.inputs.length ≤ 2)) = true := by
-    decide +kernel
-  intro g hg
-  have passed := List.all_eq_true.mp legal g hg
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at passed
-  exact ⟨by simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using okOpSound g passed.1, passed.2⟩
+def circ : Circuit :=
+  ⟨[⟨.and, [0, 8]⟩, ⟨.or, [8, 9]⟩, ⟨.and, [1, 13]⟩, ⟨.or, [7, 8]⟩, ⟨.or, [15, 9]⟩, ⟨.or, [16, 10]⟩, ⟨.and, [2, 17]⟩, ⟨.and, [3, 10]⟩, ⟨.or, [17, 11]⟩, ⟨.and, [4, 20]⟩, ⟨.or, [7, 10]⟩, ⟨.and, [5, 22]⟩, ⟨.or, [12, 14]⟩, ⟨.or, [24, 18]⟩, ⟨.or, [25, 19]⟩, ⟨.or, [26, 21]⟩, ⟨.or, [27, 23]⟩], 28⟩
 
 end PEqualNP.Outside.L_meta_75984_aux
 
@@ -30,6 +14,9 @@ theorem PEqualNP.Outside.L_meta_75984 : ∃ C : PEqualNP.CircuitLowerBounds.Circ
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 17 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 20371858180 (6 * i.val + j.val)) C := by
-  refine ⟨PEqualNP.Outside.L_meta_75984_aux.witness, PEqualNP.Outside.L_meta_75984_aux.witnessOk, by decide +kernel, by decide, ?_⟩
-  unfold PEqualNP.Represents.Represents
-  decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_75984_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_75984_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
