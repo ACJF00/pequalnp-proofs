@@ -1,39 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_79922
-
 open PEqualNP.CircuitLowerBounds
 
-def witness : Circuit :=
-  ⟨[⟨GateOp.or, [5, 1]⟩,
-    ⟨GateOp.or, [12, 4]⟩,
-    ⟨GateOp.or, [8, 7]⟩,
-    ⟨GateOp.and, [13, 14]⟩,
-    ⟨GateOp.or, [5, 3]⟩,
-    ⟨GateOp.or, [11, 7]⟩,
-    ⟨GateOp.and, [16, 17]⟩,
-    ⟨GateOp.or, [11, 6]⟩,
-    ⟨GateOp.and, [0, 19]⟩,
-    ⟨GateOp.or, [10, 6]⟩,
-    ⟨GateOp.and, [2, 21]⟩,
-    ⟨GateOp.and, [1, 9]⟩,
-    ⟨GateOp.and, [5, 10]⟩,
-    ⟨GateOp.or, [15, 18]⟩,
-    ⟨GateOp.or, [25, 20]⟩,
-    ⟨GateOp.or, [26, 22]⟩,
-    ⟨GateOp.or, [27, 23]⟩,
-    ⟨GateOp.or, [28, 24]⟩], 29⟩
+namespace PEqualNP.Outside.L_meta_79922_aux
 
-end PEqualNP.Outside.L_meta_79922
+def circ : Circuit :=
+  ⟨[⟨.or, [6, 11]⟩, ⟨.and, [0, 12]⟩, ⟨.or, [7, 8]⟩, ⟨.or, [14, 9]⟩, ⟨.and, [1, 15]⟩, ⟨.or, [6, 10]⟩, ⟨.and, [2, 17]⟩, ⟨.or, [7, 11]⟩, ⟨.and, [3, 19]⟩, ⟨.and, [4, 14]⟩, ⟨.or, [14, 10]⟩, ⟨.or, [22, 11]⟩, ⟨.and, [5, 23]⟩, ⟨.or, [13, 16]⟩, ⟨.or, [25, 18]⟩, ⟨.or, [26, 20]⟩, ⟨.or, [27, 21]⟩, ⟨.or, [28, 24]⟩], 29⟩
 
-open PEqualNP.Outside.L_meta_79922 in
+end PEqualNP.Outside.L_meta_79922_aux
+
 theorem PEqualNP.Outside.L_meta_79922 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 18 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 58091705249 (6 * i.val + j.val)) C := by
-  refine ⟨witness, ?_, ?_, by decide, ?_⟩
-  · simp [PEqualNP.MetaComplexity.Monotone2, witness]
-  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack
-    decide +kernel
-  · decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_79922_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_79922_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
