@@ -1,36 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_80216
-
 open PEqualNP.CircuitLowerBounds
 
-def witness : Circuit :=
-  ⟨[⟨GateOp.or, [9, 7]⟩,
-    ⟨GateOp.or, [12, 8]⟩,
-    ⟨GateOp.and, [0, 13]⟩,
-    ⟨GateOp.or, [10, 6]⟩,
-    ⟨GateOp.and, [1, 15]⟩,
-    ⟨GateOp.or, [10, 8]⟩,
-    ⟨GateOp.and, [3, 17]⟩,
-    ⟨GateOp.or, [12, 10]⟩,
-    ⟨GateOp.and, [4, 19]⟩,
-    ⟨GateOp.or, [17, 7]⟩,
-    ⟨GateOp.and, [5, 21]⟩,
-    ⟨GateOp.or, [14, 16]⟩,
-    ⟨GateOp.or, [23, 18]⟩,
-    ⟨GateOp.or, [24, 20]⟩,
-    ⟨GateOp.or, [25, 22]⟩], 26⟩
+namespace PEqualNP.Outside.L_meta_80216_aux
 
-end PEqualNP.Outside.L_meta_80216
+def circ : Circuit :=
+  ⟨[⟨.or, [0, 10]⟩, ⟨.and, [4, 10]⟩, ⟨.or, [6, 12]⟩, ⟨.or, [1, 13]⟩, ⟨.or, [7, 9]⟩, ⟨.and, [5, 7]⟩, ⟨.or, [12, 17]⟩, ⟨.or, [3, 5]⟩, ⟨.or, [4, 18]⟩, ⟨.or, [16, 19]⟩, ⟨.or, [14, 19]⟩, ⟨.or, [8, 15]⟩, ⟨.and, [22, 23]⟩, ⟨.and, [20, 21]⟩, ⟨.or, [24, 25]⟩], 26⟩
 
-open PEqualNP.Outside.L_meta_80216 in
+end PEqualNP.Outside.L_meta_80216_aux
+
 theorem PEqualNP.Outside.L_meta_80216 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 15 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 24063771726 (6 * i.val + j.val)) C := by
-  refine ⟨witness, ?_, ?_, by decide, ?_⟩
-  · simp [PEqualNP.MetaComplexity.Monotone2, witness]
-  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack
-    decide +kernel
-  · decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_80216_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_80216_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
