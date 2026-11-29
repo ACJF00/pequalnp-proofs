@@ -8,11 +8,12 @@ def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (N
 def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1830830300000043) 64) 0x60c30880433e000) 64) 0x7fffe00) 64) 0x7fc000
 def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x2000000004204084) 64) 0x810410049800000) 64) 0x3ffffff8000000) 64) 0xff800000
 def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1040400408108) 64) 0x1020821380400000) 64) 0xffc0000000000000) 64) 0x3ff00000000
-def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (0x3fc00007f800fe00) 64) 0x1fc0fc010080c0c7
-def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (0xc00007f8007f000f) 64) 0xe03f000201030338
+def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x3fc00007f800fe00) 64) 0x1fc0fc010080c0c7
+def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0xc00007f8007f000f) 64) 0xe03f000201030338
 def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x4852010908810201) 64) 0x2244100c06116409) 64) 0x1f800000001f0) 64) 0x1c0e003c00
 def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x82812c54504a9518) 64) 0x50a18613b04c0952) 64) 0x3e000007800000) 64) 0xf07c0000
 def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x352cd2a2a73468e6) 64) 0x8d1a69e049a292a4) 64) 0x0) 64) 0x3e000000000
+
 
 -- Adapted from the merged L_meta_10123 and L_meta_9181 of this repository (Apache-2.0) with the data of this graph.
 -- The live-set notions (section Live) are those of the merged L_meta_9181 (which follows
@@ -1154,8 +1155,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     | step _ ih => exact Or.inl ih
   exact impossible (lift hsize run)
 
--- No build of 9 steps reaches the target from the vertex words: no vertex word is the target,
--- and the search fails below every state of the first step.
+-- No build of 9 steps reaches the target from the vertex words.
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 theorem roots_ok :
@@ -1177,5 +1177,5 @@ theorem PEqualNP.Outside.L_meta_73526 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 9 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 24620259 (5 * i.val + j.val)) C) := by
-  rintro ⟨C, hM, -, hs, hr⟩
-  exact PEqualNP.Outside.L_meta_73526.main ⟨C, hM, hs, hr⟩
+  rintro ⟨C, hm, _, hs, hr⟩
+  exact PEqualNP.Outside.L_meta_73526.main ⟨C, hm, hs, hr⟩
