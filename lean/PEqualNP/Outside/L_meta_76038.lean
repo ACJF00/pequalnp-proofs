@@ -1,34 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_76038
+open PEqualNP.CircuitLowerBounds
 
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
+namespace PEqualNP.Outside.L_meta_76038_aux
 
-def witness : Circuit :=
-  ⟨[⟨GateOp.or, [4, 5]⟩, ⟨GateOp.or, [2, 12]⟩, ⟨GateOp.and, [13, 6]⟩, ⟨GateOp.or, [1, 2]⟩, ⟨GateOp.or, [0, 15]⟩, ⟨GateOp.or, [7, 10]⟩, ⟨GateOp.and, [16, 17]⟩, ⟨GateOp.or, [1, 4]⟩, ⟨GateOp.or, [0, 19]⟩, ⟨GateOp.and, [20, 8]⟩, ⟨GateOp.or, [2, 4]⟩, ⟨GateOp.or, [0, 22]⟩, ⟨GateOp.and, [23, 9]⟩, ⟨GateOp.or, [3, 16]⟩, ⟨GateOp.and, [25, 11]⟩, ⟨GateOp.or, [14, 18]⟩, ⟨GateOp.or, [27, 21]⟩, ⟨GateOp.or, [28, 24]⟩, ⟨GateOp.or, [29, 26]⟩], 30⟩
+def circ : Circuit :=
+  ⟨[⟨.or, [2, 4]⟩, ⟨.or, [12, 5]⟩, ⟨.and, [13, 6]⟩, ⟨.or, [0, 1]⟩, ⟨.or, [15, 2]⟩, ⟨.or, [7, 10]⟩, ⟨.and, [16, 17]⟩, ⟨.or, [15, 4]⟩, ⟨.and, [19, 8]⟩, ⟨.or, [0, 2]⟩, ⟨.or, [21, 4]⟩, ⟨.and, [22, 9]⟩, ⟨.or, [16, 3]⟩, ⟨.and, [24, 11]⟩, ⟨.or, [14, 18]⟩, ⟨.or, [26, 20]⟩, ⟨.or, [27, 23]⟩, ⟨.or, [28, 25]⟩], 29⟩
 
-theorem witness_gates : Monotone2 witness := by
-  intro g hg
-  simp only [witness, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by simp, by decide⟩
-
-theorem witness_back : NestedCover.ReadsBack 12 witness := by
-  unfold NestedCover.ReadsBack
-  decide +kernel
-
-theorem witness_rep : PEqualNP.Represents.Represents
-    (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 1300479422 (6 * i.val + j.val)) witness := by
-  decide +kernel
-
-end PEqualNP.Outside.L_meta_76038
+end PEqualNP.Outside.L_meta_76038_aux
 
 theorem PEqualNP.Outside.L_meta_76038 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 19 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 1300479422 (6 * i.val + j.val)) C :=
-  ⟨PEqualNP.Outside.L_meta_76038.witness,
-   PEqualNP.Outside.L_meta_76038.witness_gates,
-   PEqualNP.Outside.L_meta_76038.witness_back,
-   by decide,
-   PEqualNP.Outside.L_meta_76038.witness_rep⟩
+  PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 1300479422 (6 * i.val + j.val)) C := by
+  refine ⟨PEqualNP.Outside.L_meta_76038_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_76038_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
