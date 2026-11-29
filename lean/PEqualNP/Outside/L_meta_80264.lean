@@ -1,40 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_80264
-
 open PEqualNP.CircuitLowerBounds
 
-def witness : Circuit :=
-  ⟨[⟨GateOp.or, [3, 1]⟩,
-    ⟨GateOp.or, [12, 2]⟩,
-    ⟨GateOp.or, [9, 7]⟩,
-    ⟨GateOp.and, [13, 14]⟩,
-    ⟨GateOp.or, [4, 0]⟩,
-    ⟨GateOp.or, [16, 3]⟩,
-    ⟨GateOp.or, [11, 6]⟩,
-    ⟨GateOp.and, [17, 18]⟩,
-    ⟨GateOp.or, [10, 6]⟩,
-    ⟨GateOp.or, [20, 9]⟩,
-    ⟨GateOp.and, [5, 21]⟩,
-    ⟨GateOp.or, [2, 0]⟩,
-    ⟨GateOp.and, [23, 10]⟩,
-    ⟨GateOp.or, [4, 1]⟩,
-    ⟨GateOp.and, [25, 8]⟩,
-    ⟨GateOp.or, [15, 19]⟩,
-    ⟨GateOp.or, [27, 22]⟩,
-    ⟨GateOp.or, [28, 24]⟩,
-    ⟨GateOp.or, [29, 26]⟩], 30⟩
+namespace PEqualNP.Outside.L_meta_80264_aux
 
-end PEqualNP.Outside.L_meta_80264
+def circ : Circuit :=
+  ⟨[⟨.or, [0, 3]⟩, ⟨.or, [12, 4]⟩, ⟨.or, [6, 11]⟩, ⟨.and, [13, 14]⟩, ⟨.or, [1, 2]⟩, ⟨.or, [16, 3]⟩, ⟨.or, [7, 9]⟩, ⟨.and, [17, 18]⟩, ⟨.or, [6, 9]⟩, ⟨.or, [20, 10]⟩, ⟨.and, [5, 21]⟩, ⟨.or, [0, 2]⟩, ⟨.and, [23, 10]⟩, ⟨.or, [1, 4]⟩, ⟨.and, [25, 8]⟩, ⟨.or, [15, 19]⟩, ⟨.or, [27, 22]⟩, ⟨.or, [28, 24]⟩, ⟨.or, [29, 26]⟩], 30⟩
 
-open PEqualNP.Outside.L_meta_80264 in
+end PEqualNP.Outside.L_meta_80264_aux
+
 theorem PEqualNP.Outside.L_meta_80264 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 22 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 27475682225 (6 * i.val + j.val)) C := by
-  refine ⟨witness, ?_, ?_, by decide, ?_⟩
-  · simp [PEqualNP.MetaComplexity.Monotone2, witness]
-  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack
-    decide +kernel
-  · decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_80264_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_80264_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
