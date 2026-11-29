@@ -1,11 +1,11 @@
-import Mathlib
 import PEqualNP.Defs
+
+open PEqualNP.CircuitLowerBounds
 
 namespace PEqualNP.Outside.L_meta_76160_aux
 
--- The circuit: wires 0 to 5 are the rows, 6 to 11 the columns; the kernel replays it on the 36 inputs
--- with one row and one column on.
-def wit : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨PEqualNP.CircuitLowerBounds.GateOp.or, [7, 8]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [0, 3]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [8, 10]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [0, 4]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [4, 6]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [0, 12]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [15, 17]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [7, 13]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [2, 13]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [1, 11]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [16, 17]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [1, 18]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [2, 5]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [9, 10]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [12, 24]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [23, 25]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [21, 22]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [3, 14]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [16, 19]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [11, 20]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [28, 31]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [26, 30]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [27, 32]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [33, 34]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [29, 35]⟩], 36⟩
+def circ : Circuit :=
+  ⟨[⟨.or, [0, 1]⟩, ⟨.or, [12, 3]⟩, ⟨.and, [13, 6]⟩, ⟨.or, [1, 2]⟩, ⟨.or, [15, 4]⟩, ⟨.or, [16, 5]⟩, ⟨.and, [17, 7]⟩, ⟨.or, [15, 3]⟩, ⟨.or, [19, 5]⟩, ⟨.and, [20, 8]⟩, ⟨.or, [12, 4]⟩, ⟨.and, [22, 9]⟩, ⟨.or, [13, 4]⟩, ⟨.and, [24, 10]⟩, ⟨.or, [0, 2]⟩, ⟨.or, [26, 3]⟩, ⟨.or, [27, 4]⟩, ⟨.and, [28, 11]⟩, ⟨.or, [14, 18]⟩, ⟨.or, [30, 21]⟩, ⟨.or, [31, 23]⟩, ⟨.or, [32, 25]⟩, ⟨.or, [33, 29]⟩], 34⟩
 
 end PEqualNP.Outside.L_meta_76160_aux
 
@@ -14,11 +14,9 @@ theorem PEqualNP.Outside.L_meta_76160 : ∃ C : PEqualNP.CircuitLowerBounds.Circ
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 25 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 7429580793 (6 * i.val + j.val)) C := by
-  refine ⟨PEqualNP.Outside.L_meta_76160_aux.wit, ?_, ?_, ?_, ?_⟩
+  refine ⟨PEqualNP.Outside.L_meta_76160_aux.circ, ?_, ?_, by decide, by decide⟩
   · intro g hg
-    simp only [PEqualNP.Outside.L_meta_76160_aux.wit, List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack PEqualNP.MetaComplexity.NestedCover.gateAt
-    decide +kernel
-  · decide
-  · decide +kernel
+    simp only [PEqualNP.Outside.L_meta_76160_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
