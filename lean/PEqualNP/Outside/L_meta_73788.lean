@@ -3,16 +3,17 @@ import PEqualNP.Defs
 namespace PEqualNP.Outside.L_meta_73788
 def bigNat_0 : Nat := Nat.lor (Nat.shiftLeft (0xffffffffffffffff) 64) 0xffffffffffffffff
 def bigNat_1 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1) 64) 0x0) 64) 0x0
-def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc30e318c8c632318) 64) 0xc8c630000820823f) 64) 0xfffc000000000000) 64) 0xfff0000003f
-def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x410421110844421) 64) 0x111100005c0) 64) 0x0) 64) 0x3ffff00000000fc0
-def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x820842221080000) 64) 0x1108422220017000) 64) 0xffff) 64) 0xc00000000003f000
-def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1041084000008842) 64) 0x22108444405c0000) 64) 0x3ffff0000) 64) 0xfc0000
-def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x2080000042101084) 64) 0x421088887820800) 64) 0x3fffc00000000) 64) 0xff000000
-def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (0xfc007c001f0007) 64) 0xc001f00f01041043
-def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (0x3f000f8003e000f8) 64) 0x3e00f00208208c
-def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (0xc001f0007c001f00) 64) 0x7c00f0004104130
-def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x618610844631118c) 64) 0x4463188887a28a15) 64) 0x38000e000) 64) 0x3800000000e38e00
-def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x9e79ef7bb9ceee73) 64) 0xbb9ce777785d75ea) 64) 0x2000000000000) 64) 0xf8000000
+def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x8fe318c8c632318) 64) 0xc8c630000820823f) 64) 0xfc000000000000) 64) 0xfff0000003f
+def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1700421110844421) 64) 0x111100005c0) 64) 0x3f00000000000000) 64) 0x3ffff00000000fc0
+def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc000842221080000) 64) 0x1108422220017000) 64) 0xc00000000000ffff) 64) 0xc00000000003f000
+def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1084000008842) 64) 0x22108444405c0000) 64) 0x3ffff0000) 64) 0xfc0000
+def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x2000000042101084) 64) 0x421088887820800) 64) 0x3fffc00000000) 64) 0xff000000
+def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x410c007c001f0007) 64) 0xc001f00f01041043
+def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x82300f8003e000f8) 64) 0x3e00f00208208c
+def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x4c1f0007c001f00) 64) 0x7c00f0004104130
+def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x285610844631118c) 64) 0x4463188887a28a15) 64) 0x380000038000e000) 64) 0x3800000000e38e00
+def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xd7a9ef7bb9ceee73) 64) 0xbb9ce777785d75ea) 64) 0x2000000000000) 64) 0xf8000000
+
 
 -- Adapted from the merged L_meta_10123 and L_meta_9181 of this repository (Apache-2.0) with the data of this graph.
 -- The live-set notions (section Live) are those of the merged L_meta_9181 (which follows
@@ -1112,9 +1113,9 @@ theorem compile (gs : List Gate) (out : ℕ) (hg : ∀ g ∈ gs, legal g)
 -- the vertex words, the cell of each of the 256 positions, and the graph
 def inputs : List W := [bigNat_2, bigNat_3, bigNat_4, bigNat_5, bigNat_6, bigNat_7, bigNat_8, bigNat_9, bigNat_10, bigNat_11]
 
-def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 4, 2, 2, 2, 0, 2, 4, 3, 3, 3, 0, 3, 4, 4, 4, 4, 0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 0, 0, 2, 3, 4, 0, 0, 2, 3, 4, 0, 0, 2, 3, 4, 0, 2, 3, 0, 0, 1, 3, 4, 0, 0, 1, 3, 4, 0, 0, 1, 3, 4, 0, 1, 3, 0, 0, 1, 2, 4, 0, 0, 1, 2, 4, 0, 0, 1, 2, 4, 0, 1, 2, 0, 0, 1, 2, 3, 0, 0, 1, 2, 3, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3, 4, 0, 0, 1, 2, 3, 4, 0, 0]
+def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 4, 2, 2, 2, 0, 2, 4, 3, 3, 3, 0, 3, 4, 4, 4, 4, 0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 0, 0, 2, 3, 4, 0, 0, 2, 3, 4, 0, 0, 2, 3, 4, 0, 2, 3, 0, 0, 1, 3, 4, 0, 0, 1, 3, 4, 0, 0, 1, 3, 4, 0, 1, 3, 0, 0, 1, 2, 4, 0, 0, 1, 2, 4, 0, 0, 1, 2, 4, 0, 1, 2, 0, 0, 1, 2, 3, 0, 0, 1, 2, 3, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 4, 2, 2]
 
-def cellV : List ℕ := [0, 0, 1, 1, 2, 2, 0, 1, 2, 3, 3, 3, 0, 1, 2, 3, 3, 3, 0, 1, 2, 3, 3, 3, 0, 1, 2, 4, 4, 4, 4, 4, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 4, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 3, 4, 3, 4, 3, 4, 4, 4, 4, 3, 4, 3, 4, 4, 4, 3, 4, 3, 4, 4, 4, 3, 4, 3, 3, 3, 3, 4, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4, 4, 4, 3, 3, 4, 4, 4, 4, 3, 3, 4, 4, 4, 4, 3, 3, 4]
+def cellV : List ℕ := [0, 0, 1, 1, 2, 2, 0, 1, 2, 3, 3, 3, 0, 1, 2, 3, 3, 3, 0, 1, 2, 3, 3, 3, 0, 1, 2, 4, 4, 4, 4, 4, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 4, 0, 0, 1, 1, 2, 2, 0, 1, 2, 3, 3, 3, 0, 1, 3, 4, 3, 4, 3, 4, 4, 4, 4, 3, 4, 3, 4, 4, 4, 3, 4, 3, 4, 4, 4, 3, 4, 3, 3, 3, 3, 4, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4, 4, 4, 3, 3, 4, 3, 4, 3, 4, 4, 4, 4, 3, 4, 3, 4, 4]
 
 def uOf (k : Fin 256) : Fin 5 := Fin.ofNat 5 (cellU.getD k.val 0)
 
@@ -1154,8 +1155,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     | step _ ih => exact Or.inl ih
   exact impossible (lift hsize run)
 
--- No build of 7 steps reaches the target from the vertex words: no vertex word is the target,
--- and the search fails below every state of the first step.
+-- No build of 7 steps reaches the target from the vertex words.
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 theorem roots_ok :
@@ -1177,5 +1177,5 @@ theorem PEqualNP.Outside.L_meta_73788 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 7 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 24624615 (5 * i.val + j.val)) C) := by
-  rintro ⟨C, hM, -, hs, hr⟩
-  exact PEqualNP.Outside.L_meta_73788.main ⟨C, hM, hs, hr⟩
+  rintro ⟨C, hm, _, hs, hr⟩
+  exact PEqualNP.Outside.L_meta_73788.main ⟨C, hm, hs, hr⟩
