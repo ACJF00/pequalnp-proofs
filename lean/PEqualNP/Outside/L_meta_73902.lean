@@ -1,20 +1,19 @@
 import PEqualNP.Defs
 
 namespace PEqualNP.Outside.L_meta_73902
-def bigNat_0 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xff) 64) 0xffffffffffffffff) 64) 0xffffffffffffffff
-def bigNat_1 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x100) 64) 0x0) 64) 0x0
-def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x303) 64) 0x303030303030303) 64) 0x303030303030300) 64) 0x0) 64) 0xffffff
-def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc0c) 64) 0xc0c0c0c0c0c0c0c) 64) 0xc0c0c0c0c0c0c00) 64) 0x0) 64) 0xffffff000000
-def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1010) 64) 0x1010101010101010) 64) 0x1010101010101000) 64) 0xffff) 64) 0xffff000000000000
-def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x6060) 64) 0x6060606060606060) 64) 0x6060606060606000) 64) 0xffffff0000) 64) 0x0
-def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x8080) 64) 0x8080808080808080) 64) 0x80808080808080ff) 64) 0xffffff0000000000) 64) 0x0
-def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (0xff0000ff0000) 64) 0xff0000ff0000ff
-def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (0xff0000ff000000) 64) 0xff0000ff0000ff00
-def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x2424) 64) 0x2424242424242424) 64) 0x2424242424242400) 64) 0xff000000000000ff) 64) 0xff0000
-def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc1c1) 64) 0xc1c1c1c1c1c1c1c1) 64) 0xc1c1c1c1c1c1c100) 64) 0xff00) 64) 0xff0000000000
-def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1a1a) 64) 0x1a1a1a1a1a1a1a1a) 64) 0x1a1a1a1a1a1a1aff) 64) 0xff00000000) 64) 0x0
+def bigNat_0 : Nat := Nat.lor (Nat.shiftLeft (0xffffffffffffffff) 64) 0xffffffffffffffff
+def bigNat_1 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1) 64) 0x0) 64) 0x0
+def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x8306430c460c190c) 64) 0x300001004040103f) 64) 0x0) 64) 0xffff000000000ff
+def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc188c3188306000) 64) 0x10c322080086f40) 64) 0x7ff) 64) 0xf00000000001ff00
+def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1020104000000210) 64) 0x4210440100960000) 64) 0x3fffff800) 64) 0x3fe0000
+def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x60c0000210c18461) 64) 0x846180463d208080) 64) 0x1fffc00000000) 64) 0x7fc000000
+def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1208021020082) 64) 0x882089802010000) 64) 0xfffe000000000000) 64) 0xff800000000
+def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0xfe00fc0003f803) 64) 0xf003f0080c020303
+def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x7f003f0001fc00fc) 64) 0xfc001030040c0c
+def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x244884128050a420) 64) 0x80249062142825c0) 64) 0x800000003e000000) 64) 0xf0000e0003800f0
+def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc1836184338708c7) 64) 0x1cc3089c2b419015) 64) 0x3c0000700) 64) 0x3c1f000
+def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1a341a694c285318) 64) 0x63186701c0964a2a) 64) 0x1c00000000000) 64) 0xf07c0000000
 
--- size5 row via ¬ RepSizeAtMost (ReadsBack dropped). Template: rival koolkao PR #64566 (L-meta-60461), widths made generic; table layer added.
 
 -- Adapted from the merged L_meta_10123 and L_meta_9181 of this repository (Apache-2.0) with the data of this graph.
 -- The live-set notions (section Live) are those of the merged L_meta_9181 (which follows
@@ -115,22 +114,22 @@ theorem first_live {ops : α → α → Finset α} {goal : α} {k : ℕ} {s : Fi
 end Live
 
 
--- AND and OR only. A word holds a wire's values on 136 pairs (a true cell, a false cell): bit i the
--- true cell of pair i, bit 136 + i its false cell. The target is 1 on every true cell and 0 on
+-- AND and OR only. A word holds a wire's values on 128 pairs (a true cell, a false cell): bit i the
+-- true cell of pair i, bit 128 + i its false cell. The target is 1 on every true cell and 0 on
 -- every false cell.
-abbrev W := BitVec 272
+abbrev W := BitVec 256
 def ops (x y : W) : List W := [x &&& y, x ||| y]
 -- the pairs a word has in the right order: 1 on the true cell, 0 on the false cell
-def sep (x : W) : BitVec 136 := x.setWidth 136 &&& ~~~((x >>> 136).setWidth 136)
-def cuts (ws : List W) : BitVec 136 := ws.foldr (fun w v => sep w ||| v) 0
-def target : W := (0 : BitVec 136) ++ (-1 : BitVec 136)
+def sep (x : W) : BitVec 128 := x.setWidth 128 &&& ~~~((x >>> 128).setWidth 128)
+def cuts (ws : List W) : BitVec 128 := ws.foldr (fun w v => sep w ||| v) 0
+def target : W := (0 : BitVec 128) ++ (-1 : BitVec 128)
 
 abbrev basicOps (a b : W) : Finset W := (ops a b).toFinset
 
-def differs (i : Fin 136) (w : W) : Prop :=
-  w.getLsbD i.val = true ∧ w.getLsbD (136 + i.val) = false
+def differs (i : Fin 128) (w : W) : Prop :=
+  w.getLsbD i.val = true ∧ w.getLsbD (128 + i.val) = false
 
-theorem ops_differs (i : Fin 136) (a b : W) (z : W) (hz : z ∈ basicOps a b)
+theorem ops_differs (i : Fin 128) (a b : W) (z : W) (hz : z ∈ basicOps a b)
     (hd : differs i z) : differs i a ∨ differs i b := by
   simp only [basicOps, ops, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hz
   unfold differs at hd ⊢
@@ -146,11 +145,11 @@ theorem ops_differs (i : Fin 136) (a b : W) (z : W) (hz : z ∈ basicOps a b)
     · exact .inl ⟨ht, hfa⟩
     · exact .inr ⟨ht, hfb⟩
 
-theorem sep_spec (a : W) (i : Fin 136) : (sep a).getLsbD i.val = true ↔ differs i a := by
-  have hi : i.val < 136 := i.isLt
+theorem sep_spec (a : W) (i : Fin 128) : (sep a).getLsbD i.val = true ↔ differs i a := by
+  have hi : i.val < 128 := i.isLt
   simp [sep, differs, hi, Nat.add_comm]
 
-theorem cuts_spec (ws : List W) (i : Fin 136) :
+theorem cuts_spec (ws : List W) (i : Fin 128) :
     (cuts ws).getLsbD i.val = true ↔ ∃ w ∈ ws, differs i w := by
   induction ws with
   | nil => simp [cuts]
@@ -166,7 +165,7 @@ theorem cuts_full {g : W} (hg : g = target) {k : ℕ} {ws : List W}
   intro j hj
   have hw := live_separates (differs ⟨j, hj⟩) (hd ⟨j,hj⟩) (ops_differs ⟨j, hj⟩) h
   have hbit := (cuts_spec ws ⟨j, hj⟩).mpr (by simpa using hw)
-  change (cuts ws)[j] = (BitVec.allOnes 136)[j]
+  change (cuts ws)[j] = (BitVec.allOnes 128)[j]
   rw [BitVec.getElem_allOnes]
   simpa only [BitVec.getLsbD_eq_getElem hj] using hbit
 
@@ -223,7 +222,7 @@ def M60 : ℕ := bigNat_0
 def P60 : ℕ := bigNat_1
 
 def nsep (x : ℕ) : ℕ :=
-  Nat.land (Nat.mod x P60) (Nat.sub M60 (Nat.mod (Nat.shiftRight x 136) P60))
+  Nat.land (Nat.mod x P60) (Nat.sub M60 (Nat.mod (Nat.shiftRight x 128) P60))
 
 def ncuts (ws : List ℕ) : ℕ :=
   List.rec (motive := fun _ => ℕ) 0 (fun w _ ih => Nat.lor (nsep w) ih) ws
@@ -489,106 +488,6 @@ theorem nopt_succ (k : ℕ) (ws : List ℕ) :
   rw [← stepF_eq]
   rfl
 
-
--- Table layer (new): a lookup table of states already proven dead, so that repeated states are searched once.
-def lbeq (a : List ℕ) : List ℕ → Bool :=
-  List.rec (motive := fun _ => List ℕ → Bool)
-    (fun b => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) b)
-    (fun x _ ih b => List.rec (motive := fun _ => Bool) false
-      (fun y ys _ => Bool.rec false (ih ys) (Nat.beq x y)) b) a
-
-theorem lbeq_eq (a : List ℕ) : ∀ b : List ℕ, lbeq a b = true → a = b := by
-  induction a with
-  | nil =>
-    intro b h
-    cases b with
-    | nil => rfl
-    | cons y ys =>
-      change false = true at h
-      exact absurd h (by decide)
-  | cons x xs ih =>
-    intro b h
-    cases b with
-    | nil =>
-      change false = true at h
-      exact absurd h (by decide)
-    | cons y ys =>
-      change Bool.rec false (lbeq xs ys) (Nat.beq x y) = true at h
-      cases hb : Nat.beq x y
-      · rw [hb] at h
-        exact absurd (show false = true from h) (by decide)
-      · rw [hb] at h
-        rw [Nat.eq_of_beq_eq_true hb, ih ys h]
-
-def memT (L : List (ℕ × List ℕ)) (k : ℕ) (ws : List ℕ) : Bool :=
-  List.rec (motive := fun _ => Bool) false
-    (fun e _ ih => Bool.rec ih true (Bool.rec false (lbeq e.2 ws) (Nat.beq e.1 k))) L
-
-theorem memT_mem (L : List (ℕ × List ℕ)) (k : ℕ) (ws : List ℕ) : memT L k ws = true → (k, ws) ∈ L := by
-  induction L with
-  | nil =>
-    intro h
-    change false = true at h
-    exact absurd h (by decide)
-  | cons e L ih =>
-    intro h
-    rcases e with ⟨k', ws'⟩
-    change Bool.rec (memT L k ws) true (Bool.rec false (lbeq ws' ws) (Nat.beq k' k)) = true at h
-    cases h1 : Nat.beq k' k
-    · rw [h1] at h
-      exact List.mem_cons_of_mem _ (ih h)
-    · cases h2 : lbeq ws' ws
-      · rw [h1, h2] at h
-        exact List.mem_cons_of_mem _ (ih h)
-      · have e1 := Nat.eq_of_beq_eq_true h1
-        have e2 := lbeq_eq ws' ws h2
-        subst e1
-        subst e2
-        exact List.mem_cons_self
-
-def noptT (L : List (ℕ × List ℕ)) (k : ℕ) (ws : List ℕ) : Bool :=
-  Nat.rec (motive := fun _ => List ℕ → Bool) (fun ws => nisGoal ws)
-    (fun k1 ih ws => Bool.rec (stepF k1 ih ws) false (memT L (Nat.succ k1) ws)) k ws
-
-def Good (L : List (ℕ × List ℕ)) : Prop := ∀ e ∈ L, nopt e.1 e.2 = false
-
-theorem good_nil : Good [] := fun e h => absurd h (List.not_mem_nil)
-
-theorem good_cons {k : ℕ} {ws : List ℕ} {L : List (ℕ × List ℕ)} (h : nopt k ws = false) (hL : Good L) :
-    Good ((k, ws) :: L) := by
-  intro e he
-  rcases List.mem_cons.mp he with rfl | he
-  · exact h
-  · exact hL e he
-
-theorem noptT_sound (L : List (ℕ × List ℕ)) (hL : Good L) (k : ℕ) :
-    ∀ ws, nopt k ws = true → noptT L k ws = true := by
-  induction k with
-  | zero => intro ws h; exact h
-  | succ k ih =>
-    intro ws h
-    cases hm : memT L (k + 1) ws
-    · change Bool.rec (stepF k (noptT L k) ws) false (memT L (k + 1) ws) = true
-      rw [hm]
-      change stepF k (noptT L k) ws = true
-      rw [stepF_eq]
-      rw [nopt_succ] at h
-      simp only [Bool.or_eq_true, List.any_eq_true] at h ⊢
-      rcases h with h | ⟨c, hc, hc2⟩
-      · exact Or.inl h
-      · exact Or.inr ⟨c, hc, ih c hc2⟩
-    · have h2 : nopt (k + 1) ws = false := hL _ (memT_mem L (k + 1) ws hm)
-      rw [h2] at h
-      exact absurd h (by decide)
-
-theorem dead_of (L : List (ℕ × List ℕ)) (hL : Good L) (k : ℕ) (ws : List ℕ)
-    (h : noptT L k ws = false) : nopt k ws = false := by
-  cases hn : nopt k ws
-  · rfl
-  · have h2 := noptT_sound L hL k ws hn
-    rw [h] at h2
-    exact absurd h2 (by decide)
-
 end Fast
 
 -- The numbers are the values of the bit-vector words; the plain-style children cover the live
@@ -597,7 +496,7 @@ noncomputable section Bridge
 
 theorem beq_of_eq {a b : ℕ} (h : a = b) : Nat.beq a b = true := h ▸ Nat.beq_refl a
 
-theorem negOne60 : (-1 : BitVec 136).toNat = M60 := by decide
+theorem negOne60 : (-1 : BitVec 128).toNat = M60 := by decide
 
 theorem nsep_toNat (w : W) : nsep w.toNat = (sep w).toNat := by
   simp only [nsep, sep, BitVec.toNat_and, BitVec.toNat_not, BitVec.toNat_setWidth,
@@ -1050,7 +949,7 @@ end Bridge
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
 def holds (av : Finset W) (z : W) : Prop :=
-  z = 0 ∨ z = BitVec.allOnes 272 ∨ z ∈ av
+  z = 0 ∨ z = BitVec.allOnes 256 ∨ z ∈ av
 
 theorem holds_insert {av : Finset W} {z a : W} (h : holds av z) : holds (insert a av) z := by
   rcases h with h | h | h
@@ -1061,12 +960,12 @@ theorem holds_insert {av : Finset W} {z a : W} (h : holds av z) : holds (insert 
 def reachable (av : Finset W) (z : W) : Prop :=
   holds av z ∨ ∃ a ∈ av, ∃ b ∈ av, a ≠ b ∧ ∃ w ∈ basicOps a b, holds (insert w av) z
 
-theorem or_all (x : W) : x ||| BitVec.allOnes 272 = BitVec.allOnes 272 := by
+theorem or_all (x : W) : x ||| BitVec.allOnes 256 = BitVec.allOnes 256 := by
   apply BitVec.eq_of_getElem_eq
   intro i hi
   rw [BitVec.getElem_or, BitVec.getElem_allOnes, Bool.or_true]
 
-theorem all_or (x : W) : BitVec.allOnes 272 ||| x = BitVec.allOnes 272 := by
+theorem all_or (x : W) : BitVec.allOnes 256 ||| x = BitVec.allOnes 256 := by
   apply BitVec.eq_of_getElem_eq
   intro i hi
   rw [BitVec.getElem_or, BitVec.getElem_allOnes, Bool.true_or]
@@ -1109,34 +1008,34 @@ theorem or_reach {av : Finset W} {x y : W} (hx : holds av x) (hy : holds av y) :
   · exact .inr ⟨x, ha, y, hb, h, x ||| y, by simp [basicOps, ops],
       .inr (.inr (Finset.mem_insert_self _ _))⟩
 
-def bit (k : Fin 272) (z : W) : Bool := z[k.val]
+def bit (k : Fin 256) (z : W) : Bool := z[k.val]
 
 def step (w : List Bool) (g : Gate) : List Bool :=
   w ++ [g.op.eval (g.inputs.map fun i => w.getD i false)]
 
-theorem read_bit (w : List W) (i : ℕ) (k : Fin 272) :
+theorem read_bit (w : List W) (i : ℕ) (k : Fin 256) :
     (w.map (bit k)).getD i false = bit k (w.getD i 0) := by
   by_cases h : i < w.length
   · simp [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem h]
   · simp [List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_eq_none (Nat.le_of_not_gt h), bit]
 
-theorem bit_zero (k : Fin 272) : (0 : W)[k.val] = false := by
-  change (0#272)[k.val] = false
+theorem bit_zero (k : Fin 256) : (0 : W)[k.val] = false := by
+  change (0#256)[k.val] = false
   simp
 
-theorem bit_ones (k : Fin 272) : (BitVec.allOnes 272)[k.val] = true := by
+theorem bit_ones (k : Fin 256) : (BitVec.allOnes 256)[k.val] = true := by
   rw [BitVec.getElem_allOnes]
 
 def legal (g : Gate) : Prop := (g.op = .and ∨ g.op = .or) ∧ g.inputs.length ≤ 2
 
 def action (w : List W) (g : Gate) : W := match g.op with
-  | .and => (g.inputs.map fun i => w.getD i 0).foldr (· &&& ·) (BitVec.allOnes 272)
+  | .and => (g.inputs.map fun i => w.getD i 0).foldr (· &&& ·) (BitVec.allOnes 256)
   | .or => (g.inputs.map fun i => w.getD i 0).foldr (· ||| ·) 0
   | _ => 0
 
 set_option maxRecDepth 5000 in
-theorem action_spec (w : List W) (g : Gate) (hg : legal g) (k : Fin 272) :
+theorem action_spec (w : List W) (g : Gate) (hg : legal g) (k : Fin 256) :
     step (w.map (bit k)) g = (w ++ [action w g]).map (bit k) := by
   obtain ⟨op, args⟩ := g
   obtain ⟨hop, cap⟩ := hg
@@ -1167,7 +1066,7 @@ theorem gate_reach (w : List W) (av : Finset W) (hw : ∀ u ∈ w, holds av u)
   all_goals rcases hop with rfl | rfl <;> simp only [action, List.map_nil, List.map_cons,
     List.foldr_nil, List.foldr_cons,
     show ∀ x : W, x ||| (0 : W) = x from fun x => BitVec.or_zero,
-    show ∀ x : W, x &&& BitVec.allOnes 272 = x from fun x => BitVec.and_allOnes]
+    show ∀ x : W, x &&& BitVec.allOnes 256 = x from fun x => BitVec.and_allOnes]
   all_goals first
     | exact .inl (.inl rfl)
     | exact .inl (.inr (.inl rfl))
@@ -1189,7 +1088,7 @@ theorem compile (gs : List Gate) (out : ℕ) (hg : ∀ g ∈ gs, legal g)
     have h := hv ▸ available_read hw out
     rcases h with zero | ones | mem
     · exact False.elim ((by decide : target ≠ 0) zero)
-    · exact False.elim ((by decide : target ≠ BitVec.allOnes 272) ones)
+    · exact False.elim ((by decide : target ≠ BitVec.allOnes 256) ones)
     · exact mem
   | cons g gs ih =>
     let z := action w g
@@ -1211,27 +1110,26 @@ theorem compile (gs : List Gate) (out : ℕ) (hg : ∀ g ∈ gs, legal g)
     · exact Or.inr ⟨a, ha, b, hb, ne, new, op,
         cont (insert new av) (fun u hu => holds_insert (hw u hu)) rep⟩
 
-
--- the vertex words, the cell of each of the 272 positions, and the graph
+-- the vertex words, the cell of each of the 256 positions, and the graph
 def inputs : List W := [bigNat_2, bigNat_3, bigNat_4, bigNat_5, bigNat_6, bigNat_7, bigNat_8, bigNat_9, bigNat_10, bigNat_11]
 
-def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4, 0, 0, 1, 1, 2, 3, 3, 4]
+def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 1, 3, 1, 1, 1, 1, 0, 1, 1, 3, 4, 2, 2, 1, 2, 3, 0, 2, 3, 4, 3, 3, 3, 3, 0, 1, 2, 3, 3, 4, 4, 1, 3, 4, 0, 1, 2, 4, 1, 1, 2, 3, 3, 4, 1, 1, 2, 3, 3, 4, 1, 2, 3, 4, 0, 0, 2, 3, 3, 4, 0, 0, 2, 3, 3, 4, 0, 2, 3, 0, 0, 1, 1, 3, 3, 4, 0, 0, 1, 1, 3, 3, 4, 0, 0, 1, 3, 4, 0, 1, 1, 3, 0, 0, 1, 1, 2, 4, 0, 0, 1, 1, 2, 4, 0, 1, 4, 0, 0, 1, 1, 2, 3, 3, 0, 0, 1, 1, 2, 3, 3, 0]
 
-def cellV : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3, 3, 4, 2, 4, 4, 2, 3, 3]
+def cellV : List ℕ := [0, 0, 1, 1, 2, 2, 2, 2, 0, 0, 1, 1, 3, 3, 3, 3, 3, 0, 1, 2, 2, 2, 3, 3, 3, 3, 0, 0, 1, 1, 4, 4, 4, 4, 4, 0, 1, 2, 2, 2, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 3, 4, 3, 4, 3, 4, 2, 2, 2, 4, 2, 4, 3, 2, 4, 3, 3, 4, 4, 2, 4, 2, 3, 4, 3, 3, 2, 3, 2, 3, 4, 4, 4, 2, 3, 3, 3, 2, 2, 3, 4, 4, 4, 3, 2, 4, 4, 2, 3, 3, 2, 4, 4, 2, 3, 3, 4, 4, 3, 3, 3, 4, 4, 2, 3, 3, 3, 4, 4, 2, 3, 3, 4, 4, 2, 3, 4, 2, 4, 2, 3, 3, 3, 4, 2, 4, 2, 3, 3, 3, 4, 4, 3, 3, 4, 2, 4, 2, 3, 4, 2, 4, 4, 3, 3, 4, 2, 4, 4, 3, 3, 2, 3, 3, 4, 2, 4, 4, 2, 3, 3, 4, 2, 4, 4, 2, 3, 3]
 
-def uOf (k : Fin 272) : Fin 5 := Fin.ofNat 5 (cellU.getD k.val 0)
+def uOf (k : Fin 256) : Fin 5 := Fin.ofNat 5 (cellU.getD k.val 0)
 
-def vOf (k : Fin 272) : Fin 5 := Fin.ofNat 5 (cellV.getD k.val 0)
+def vOf (k : Fin 256) : Fin 5 := Fin.ofNat 5 (cellV.getD k.val 0)
 
 def graph : Fin 5 → Fin 5 → Bool := (fun (u : Fin 5) (v : Fin 5) => (24755559 : ℕ).testBit (5 * u.val + v.val))
 
 set_option maxRecDepth 32000 in
-theorem sample_inputs : ∀ k : Fin 272,
+theorem sample_inputs : ∀ k : Fin 256,
     inputs.map (bit k) = PEqualNP.Represents.oneEach (uOf k) (vOf k) := by
   decide +kernel
 
 set_option maxRecDepth 32000 in
-theorem sample_target : ∀ k : Fin 272, graph (uOf k) (vOf k) = bit k target := by
+theorem sample_target : ∀ k : Fin 256, graph (uOf k) (vOf k) = bit k target := by
   decide +kernel
 
 theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset → False) :
@@ -1241,7 +1139,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     intro g hgm
     obtain ⟨hop, hlen⟩ := hmono g hgm
     exact ⟨by simpa using hop, hlen⟩
-  have he : ∀ k : Fin 272,
+  have he : ∀ k : Fin 256,
       (C.gates.foldl step (inputs.map (bit k))).getD C.output false = bit k target := by
     intro k
     have h := hrep (uOf k) (vOf k)
@@ -1257,385 +1155,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     | step _ ih => exact Or.inl ih
   exact impossible (lift hsize run)
 
-
-noncomputable section Chain
-
-def w0 : ℕ := 0xff0000
-def w1 : ℕ := 0xff0000000000
-def w2 : ℕ := 0xff000000000000000000000000
-def w3 : ℕ := 0xff0000ff000000ff0000ff0000ff
-def w4 : ℕ := 0xff0000ff000000ff0000ff0000ff00
-def w5 : ℕ := 0xffff00ffff0000ffff00ffff00ffff
-def w6 : ℕ := 0x3030303030303030303030303030303030000000000000000000000000000ffffff
-def w7 : ℕ := 0x303030303030303030303030303030303000000ff0000ff000000ff0000ffffffff
-def w8 : ℕ := 0x3030303030303030303030303030303030000ff0000ff000000ff0000ff00ffffff
-def w9 : ℕ := 0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0000000000000000000000ffffff000000
-def w10 : ℕ := 0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c000000ff0000ff000000ffffffff0000ff
-def w11 : ℕ := 0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0000ff0000ff000000ff00ffffff00ff00
-def w12 : ℕ := 0x101010101010101010101010101010101000000000000000ffffffff000000000000
-def w13 : ℕ := 0x1010101010101010101010101010101010000000ff0000ffffffffff0000ff0000ff
-def w14 : ℕ := 0x10101010101010101010101010101010100000ff0000ff00ffffffff00ff0000ff00
-def w15 : ℕ := 0x131313131313131313131313131313131300000000000000ffffffff000000ffffff
-def w16 : ℕ := 0x1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1aff000000ff000000000000000000000000
-def w17 : ℕ := 0x1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1aff000000ff0000ffffffff000000000000
-def w18 : ℕ := 0x1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1aff0000ffff00ff000000ff0000ff0000ff
-def w19 : ℕ := 0x1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1aff00ff00ffff000000ff0000ff0000ff00
-def w20 : ℕ := 0x1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1bff000000ff000000000000000000ffffff
-def w21 : ℕ := 0x1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c00000000000000ffffffffffffff000000
-def w22 : ℕ := 0x1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1eff000000ff000000000000ffffff000000
-def w23 : ℕ := 0x242424242424242424242424242424242400ff000000000000ff0000000000ff0000
-def w24 : ℕ := 0x242424242424242424242424242424242400ff00ff0000ff00ff00ff0000ffff00ff
-def w25 : ℕ := 0x242424242424242424242424242424242400ffff0000ff0000ffff0000ff00ffff00
-def w26 : ℕ := 0x2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c00ff000000000000ff0000ffffffff0000
-def w27 : ℕ := 0x606060606060606060606060606060606000000000ffffff00000000000000000000
-def w28 : ℕ := 0x6060606060606060606060606060606060000000ffffffff000000ff0000ff0000ff
-def w29 : ℕ := 0x60606060606060606060606060606060600000ff00ffffff0000ff0000ff0000ff00
-def w30 : ℕ := 0x646464646464646464646464646464646400ff0000ffffff00ff0000000000ff0000
-def w31 : ℕ := 0x8080808080808080808080808080808080ffffffff00000000000000000000000000
-def w32 : ℕ := 0x8080808080808080808080808080808080ffffffff0000ff000000ff0000ff0000ff
-def w33 : ℕ := 0x8080808080808080808080808080808080ffffffff00ff000000ff0000ff0000ff00
-def w34 : ℕ := 0x8383838383838383838383838383838383ffffffff00000000000000000000ffffff
-def w35 : ℕ := 0xc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c100000000000000ff000000ff0000000000
-def w36 : ℕ := 0xc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1000000ff0000ffff0000ffff00ff0000ff
-def w37 : ℕ := 0xc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c10000ff0000ff00ff00ff00ffff0000ff00
-def w38 : ℕ := 0xc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1ffffffff000000ff000000ff0000000000
-def w39 : ℕ := 0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c300000000000000ff000000ff0000ffffff
-def w40 : ℕ := 0xe0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0ffffffffffffff00000000000000000000
-def w41 : ℕ := 0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e100000000ffffffff000000ff0000000000
-
-def q0 : List ℕ := [w5, w6, w9, w12, w16, w23, w27, w38]
-def q1 : List ℕ := [w5, w6, w9, w17, w23, w27, w31, w35]
-def q2 : List ℕ := [w0, w3, w4, w9, w12, w16, w23, w27, w31, w35]
-def q3 : List ℕ := [w1, w3, w4, w6, w12, w16, w23, w27, w31, w35]
-def q4 : List ℕ := [w2, w3, w4, w6, w9, w12, w16, w23, w31, w35]
-def q5 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w31, w36]
-def q6 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w31, w37]
-def q7 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w31, w38]
-def q8 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w31, w39]
-def q9 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w31, w41]
-def q10 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w32, w35]
-def q11 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w33, w35]
-def q12 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w35, w38]
-def q13 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w27, w38]
-def q14 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w28, w31, w35]
-def q15 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w29, w31, w35]
-def q16 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w30, w31, w35]
-def q17 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w31, w35, w40]
-def q18 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w31, w35, w41]
-def q19 : List ℕ := [w3, w4, w6, w9, w12, w16, w23, w31, w41]
-def q20 : List ℕ := [w3, w4, w6, w9, w12, w16, w24, w27, w31, w35]
-def q21 : List ℕ := [w3, w4, w6, w9, w12, w16, w25, w27, w31, w35]
-def q22 : List ℕ := [w3, w4, w6, w9, w12, w16, w26, w27, w31, w35]
-def q23 : List ℕ := [w3, w4, w6, w9, w12, w16, w27, w30, w31, w35]
-def q24 : List ℕ := [w3, w4, w6, w9, w12, w16, w30, w31, w35]
-def q25 : List ℕ := [w3, w4, w6, w9, w12, w17, w23, w27, w31, w35]
-def q26 : List ℕ := [w3, w4, w6, w9, w12, w18, w23, w27, w31, w35]
-def q27 : List ℕ := [w3, w4, w6, w9, w12, w19, w23, w27, w31, w35]
-def q28 : List ℕ := [w3, w4, w6, w9, w12, w20, w23, w27, w31, w35]
-def q29 : List ℕ := [w3, w4, w6, w9, w12, w22, w23, w27, w31, w35]
-def q30 : List ℕ := [w3, w4, w6, w9, w13, w16, w23, w27, w31, w35]
-def q31 : List ℕ := [w3, w4, w6, w9, w14, w16, w23, w27, w31, w35]
-def q32 : List ℕ := [w3, w4, w6, w9, w16, w17, w23, w27, w31, w35]
-def q33 : List ℕ := [w3, w4, w6, w9, w17, w23, w27, w31, w35]
-def q34 : List ℕ := [w3, w4, w6, w10, w12, w16, w23, w27, w31, w35]
-def q35 : List ℕ := [w3, w4, w6, w11, w12, w16, w23, w27, w31, w35]
-def q36 : List ℕ := [w3, w4, w6, w12, w16, w21, w23, w27, w31, w35]
-def q37 : List ℕ := [w3, w4, w6, w12, w16, w22, w23, w27, w31, w35]
-def q38 : List ℕ := [w3, w4, w6, w12, w16, w23, w26, w27, w31, w35]
-def q39 : List ℕ := [w3, w4, w6, w12, w16, w26, w27, w31, w35]
-def q40 : List ℕ := [w3, w4, w6, w12, w22, w23, w27, w31, w35]
-def q41 : List ℕ := [w3, w4, w7, w9, w12, w16, w23, w27, w31, w35]
-def q42 : List ℕ := [w3, w4, w8, w9, w12, w16, w23, w27, w31, w35]
-def q43 : List ℕ := [w3, w4, w9, w12, w15, w16, w23, w27, w31, w35]
-def q44 : List ℕ := [w3, w4, w9, w12, w16, w20, w23, w27, w31, w35]
-def q45 : List ℕ := [w3, w4, w9, w12, w16, w23, w27, w31, w34, w35]
-def q46 : List ℕ := [w3, w4, w9, w12, w16, w23, w27, w31, w35, w39]
-def q47 : List ℕ := [w3, w4, w9, w12, w16, w23, w27, w31, w39]
-def q48 : List ℕ := [w3, w4, w9, w12, w20, w23, w27, w31, w35]
-def q49 : List ℕ := [w3, w5, w6, w9, w12, w16, w23, w27, w31, w35]
-def q50 : List ℕ := [w4, w5, w6, w9, w12, w16, w23, w27, w31, w35]
-def q51 : List ℕ := [w5, w6, w9, w12, w16, w23, w27, w31, w35]
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s0 : nopt 8 q0 = false :=
-  dead_of [] good_nil 8 q0 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s1 : nopt 8 q1 = false :=
-  dead_of [] good_nil 8 q1 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s2 : nopt 9 q2 = false :=
-  dead_of [] good_nil 9 q2 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s3 : nopt 9 q3 = false :=
-  dead_of [] good_nil 9 q3 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s4 : nopt 9 q4 = false :=
-  dead_of [] good_nil 9 q4 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s5 : nopt 9 q5 = false :=
-  dead_of [] good_nil 9 q5 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s6 : nopt 9 q6 = false :=
-  dead_of [] good_nil 9 q6 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s7 : nopt 9 q7 = false :=
-  dead_of [] good_nil 9 q7 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s8 : nopt 9 q8 = false :=
-  dead_of [] good_nil 9 q8 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s9 : nopt 9 q9 = false :=
-  dead_of [] good_nil 9 q9 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s10 : nopt 9 q10 = false :=
-  dead_of [] good_nil 9 q10 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s11 : nopt 9 q11 = false :=
-  dead_of [] good_nil 9 q11 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s12 : nopt 9 q12 = false :=
-  dead_of [] good_nil 9 q12 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s13 : nopt 9 q13 = false :=
-  dead_of [(8, q0)] (good_cons s0 good_nil) 9 q13 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s14 : nopt 9 q14 = false :=
-  dead_of [] good_nil 9 q14 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s15 : nopt 9 q15 = false :=
-  dead_of [] good_nil 9 q15 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s16 : nopt 9 q16 = false :=
-  dead_of [] good_nil 9 q16 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s17 : nopt 9 q17 = false :=
-  dead_of [] good_nil 9 q17 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s18 : nopt 9 q18 = false :=
-  dead_of [] good_nil 9 q18 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s19 : nopt 9 q19 = false :=
-  dead_of [] good_nil 9 q19 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s20 : nopt 9 q20 = false :=
-  dead_of [] good_nil 9 q20 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s21 : nopt 9 q21 = false :=
-  dead_of [] good_nil 9 q21 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s22 : nopt 9 q22 = false :=
-  dead_of [] good_nil 9 q22 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s23 : nopt 9 q23 = false :=
-  dead_of [] good_nil 9 q23 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s24 : nopt 9 q24 = false :=
-  dead_of [] good_nil 9 q24 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s25 : nopt 9 q25 = false :=
-  dead_of [] good_nil 9 q25 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s26 : nopt 9 q26 = false :=
-  dead_of [] good_nil 9 q26 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s27 : nopt 9 q27 = false :=
-  dead_of [] good_nil 9 q27 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s28 : nopt 9 q28 = false :=
-  dead_of [] good_nil 9 q28 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s29 : nopt 9 q29 = false :=
-  dead_of [] good_nil 9 q29 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s30 : nopt 9 q30 = false :=
-  dead_of [] good_nil 9 q30 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s31 : nopt 9 q31 = false :=
-  dead_of [] good_nil 9 q31 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s32 : nopt 9 q32 = false :=
-  dead_of [] good_nil 9 q32 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s33 : nopt 9 q33 = false :=
-  dead_of [(8, q1)] (good_cons s1 good_nil) 9 q33 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s34 : nopt 9 q34 = false :=
-  dead_of [] good_nil 9 q34 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s35 : nopt 9 q35 = false :=
-  dead_of [] good_nil 9 q35 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s36 : nopt 9 q36 = false :=
-  dead_of [] good_nil 9 q36 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s37 : nopt 9 q37 = false :=
-  dead_of [] good_nil 9 q37 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s38 : nopt 9 q38 = false :=
-  dead_of [] good_nil 9 q38 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s39 : nopt 9 q39 = false :=
-  dead_of [] good_nil 9 q39 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s40 : nopt 9 q40 = false :=
-  dead_of [] good_nil 9 q40 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s41 : nopt 9 q41 = false :=
-  dead_of [] good_nil 9 q41 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s42 : nopt 9 q42 = false :=
-  dead_of [] good_nil 9 q42 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s43 : nopt 9 q43 = false :=
-  dead_of [] good_nil 9 q43 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s44 : nopt 9 q44 = false :=
-  dead_of [] good_nil 9 q44 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s45 : nopt 9 q45 = false :=
-  dead_of [] good_nil 9 q45 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s46 : nopt 9 q46 = false :=
-  dead_of [] good_nil 9 q46 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s47 : nopt 9 q47 = false :=
-  dead_of [] good_nil 9 q47 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s48 : nopt 9 q48 = false :=
-  dead_of [] good_nil 9 q48 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s49 : nopt 9 q49 = false :=
-  dead_of [] good_nil 9 q49 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s50 : nopt 9 q50 = false :=
-  dead_of [] good_nil 9 q50 (by decide +kernel)
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
-theorem s51 : nopt 9 q51 = false :=
-  dead_of [(8, q0), (8, q1)] (good_cons s0 (good_cons s1 good_nil)) 9 q51 (by decide +kernel)
-
-def Ltop : List (ℕ × List ℕ) := [(9, q2), (9, q3), (9, q4), (9, q5), (9, q6), (9, q7), (9, q8), (9, q9), (9, q10), (9, q11), (9, q12), (9, q13), (9, q14), (9, q15), (9, q16), (9, q17), (9, q18), (9, q19), (9, q20), (9, q21), (9, q22), (9, q23), (9, q24), (9, q25), (9, q26), (9, q27), (9, q28), (9, q29), (9, q30), (9, q31), (9, q32), (9, q33), (9, q34), (9, q35), (9, q36), (9, q37), (9, q38), (9, q39), (9, q40), (9, q41), (9, q42), (9, q43), (9, q44), (9, q45), (9, q46), (9, q47), (9, q48), (9, q49), (9, q50), (9, q51)]
-
-theorem gtop : Good Ltop := (good_cons s2 (good_cons s3 (good_cons s4 (good_cons s5 (good_cons s6 (good_cons s7 (good_cons s8 (good_cons s9 (good_cons s10 (good_cons s11 (good_cons s12 (good_cons s13 (good_cons s14 (good_cons s15 (good_cons s16 (good_cons s17 (good_cons s18 (good_cons s19 (good_cons s20 (good_cons s21 (good_cons s22 (good_cons s23 (good_cons s24 (good_cons s25 (good_cons s26 (good_cons s27 (good_cons s28 (good_cons s29 (good_cons s30 (good_cons s31 (good_cons s32 (good_cons s33 (good_cons s34 (good_cons s35 (good_cons s36 (good_cons s37 (good_cons s38 (good_cons s39 (good_cons s40 (good_cons s41 (good_cons s42 (good_cons s43 (good_cons s44 (good_cons s45 (good_cons s46 (good_cons s47 (good_cons s48 (good_cons s49 (good_cons s50 (good_cons s51 good_nil))))))))))))))))))))))))))))))))))))))))))))))))))
-
-end Chain
-
-def deadT (L : List (ℕ × List ℕ)) (m : ℕ) (c : List ℕ) : Bool :=
-  sortK c (fun c2 => Bool.rec true false (noptT L m c2))
-
-theorem deadT_dead (L : List (ℕ × List ℕ)) (hL : Good L) (m : ℕ) (c : List ℕ)
-    (h : deadT L m c = true) : dead m c = true := by
-  unfold deadT at h
-  rw [sortK_eq, brec] at h
-  rw [dead_eq]
-  cases hn : nopt m (isort c)
-  · rfl
-  · have h2 := noptT_sound L hL m (isort c) hn
-    rw [h2] at h
-    exact absurd h (by decide)
-
+-- No build of 10 steps reaches the target from the vertex words.
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 theorem roots_ok :
@@ -1644,13 +1164,8 @@ theorem roots_ok :
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
-theorem kids_okT : (allKids 9 (inputs.map BitVec.toNat)).all (deadT Ltop 9) = true := by
-  decide +kernel
-
 theorem kids_ok : (allKids 9 (inputs.map BitVec.toNat)).all (dead 9) = true := by
-  have h := kids_okT
-  rw [List.all_eq_true] at h ⊢
-  exact fun c hc => deadT_dead Ltop gtop 9 c (h c hc)
+  decide +kernel
 
 theorem main : ¬ PEqualNP.Represents.RepSizeAtMost graph 10 :=
   no_rep 10 (refute 9 inputs (by decide) roots_ok kids_ok target rfl)
@@ -1661,5 +1176,6 @@ theorem PEqualNP.Outside.L_meta_73902 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 10 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 24755559 (5 * i.val + j.val)) C) :=
-  fun ⟨C, h1, _, h3, h4⟩ => PEqualNP.Outside.L_meta_73902.main ⟨C, h1, h3, h4⟩
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 24755559 (5 * i.val + j.val)) C) := by
+  rintro ⟨C, hm, _, hs, hr⟩
+  exact PEqualNP.Outside.L_meta_73902.main ⟨C, hm, hs, hr⟩
