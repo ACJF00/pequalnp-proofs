@@ -1,18 +1,19 @@
 import PEqualNP.Defs
 
 namespace PEqualNP.Outside.L_meta_72724
-def bigNat_0 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x3fffff) 64) 0xffffffffffffffff) 64) 0xffffffffffffffff
-def bigNat_1 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x400000) 64) 0x0) 64) 0x0
-def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1c0701c070) 64) 0x1c0701c0701c0701) 64) 0xc0701c0701c00000) 64) 0x0) 64) 0xfffff
-def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x6018060180) 64) 0x6018060180601806) 64) 0x180601806000000) 64) 0x0) 64) 0x3fffffff00000
-def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x8020080200) 64) 0x8020080200802008) 64) 0x200802008000000) 64) 0x3ffffff) 64) 0xfffc000000000000
-def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x300c0300c03) 64) 0xc0300c0300c030) 64) 0xc0300c030000000) 64) 0xfffffffc000000) 64) 0x0
-def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xc0300c0300c) 64) 0x300c0300c0300c0) 64) 0x300c0300c03fffff) 64) 0xff00000000000000) 64) 0x0
-def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x3) 64) 0xff00000ffc000000) 64) 0xffc00003ff003ff
-def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0xffc) 64) 0x3ff00000003f) 64) 0xf00000ffc00ffc00
-def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x50541505415) 64) 0x541505415054150) 64) 0x5415054150400000) 64) 0xffc0) 64) 0x3ff0000000000
-def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xa2a8aa2a8aa) 64) 0x2a8aa2a8aa2a8aa2) 64) 0xa8aa2a8aa2800000) 64) 0x3ff0000) 64) 0x0
-def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xd0340d0340) 64) 0xd0340d0340d0340d) 64) 0x340d0340d3ff000) 64) 0xffc00000000000) 64) 0x0
+def bigNat_0 : Nat := Nat.lor (Nat.shiftLeft (0xffffffffffffffff) 64) 0xffffffffffffffff
+def bigNat_1 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1) 64) 0x0) 64) 0x0
+def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x3070718607038c1c) 64) 0x1c0000804022043f) 64) 0x0) 64) 0x3fff0000000003f
+def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x41818218180c0000) 64) 0x18310080401bc0) 64) 0x7fff) 64) 0xfc00000000007fc0
+def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x202000000001020) 64) 0x2020420100858000) 64) 0xfffffff8000) 64) 0x3ff8000
+def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x420603020c0) 64) 0xc0c180063d082000) 64) 0xfffff00000000000) 64) 0x7fc000000
+def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x8c0c084180c04303) 64) 0x3060c7802104000) 64) 0x0) 64) 0xff800000000
+def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0xff00000ff8003) 64) 0xfc07f0180c0080c7
+def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0xff00001ff0003fc) 64) 0x3f8006030010338
+def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x94141c80a1508145) 64) 0x4542842a141a6409) 64) 0x7e00007c00) 64) 0x1e7c00
+def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x68a8a06b4aa5668a) 64) 0x8a8d18542b600952) 64) 0xf8000000000) 64) 0x3e00000
+def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x3434314140a1830) 64) 0x30306381c08592a4) 64) 0xf000000000000000) 64) 0xf87c0000000
+
 
 -- Adapted from the merged L_meta_10123 and L_meta_9181 of this repository (Apache-2.0) with the data of this graph.
 -- The live-set notions (section Live) are those of the merged L_meta_9181 (which follows
@@ -113,22 +114,22 @@ theorem first_live {ops : α → α → Finset α} {goal : α} {k : ℕ} {s : Fi
 end Live
 
 
--- AND and OR only. A word holds a wire's values on 150 pairs (a true cell, a false cell): bit i the
--- true cell of pair i, bit 150 + i its false cell. The target is 1 on every true cell and 0 on
+-- AND and OR only. A word holds a wire's values on 128 pairs (a true cell, a false cell): bit i the
+-- true cell of pair i, bit 128 + i its false cell. The target is 1 on every true cell and 0 on
 -- every false cell.
-abbrev W := BitVec 300
+abbrev W := BitVec 256
 def ops (x y : W) : List W := [x &&& y, x ||| y]
 -- the pairs a word has in the right order: 1 on the true cell, 0 on the false cell
-def sep (x : W) : BitVec 150 := x.setWidth 150 &&& ~~~((x >>> 150).setWidth 150)
-def cuts (ws : List W) : BitVec 150 := ws.foldr (fun w v => sep w ||| v) 0
-def target : W := (0 : BitVec 150) ++ (-1 : BitVec 150)
+def sep (x : W) : BitVec 128 := x.setWidth 128 &&& ~~~((x >>> 128).setWidth 128)
+def cuts (ws : List W) : BitVec 128 := ws.foldr (fun w v => sep w ||| v) 0
+def target : W := (0 : BitVec 128) ++ (-1 : BitVec 128)
 
 abbrev basicOps (a b : W) : Finset W := (ops a b).toFinset
 
-def differs (i : Fin 150) (w : W) : Prop :=
-  w.getLsbD i.val = true ∧ w.getLsbD (150 + i.val) = false
+def differs (i : Fin 128) (w : W) : Prop :=
+  w.getLsbD i.val = true ∧ w.getLsbD (128 + i.val) = false
 
-theorem ops_differs (i : Fin 150) (a b : W) (z : W) (hz : z ∈ basicOps a b)
+theorem ops_differs (i : Fin 128) (a b : W) (z : W) (hz : z ∈ basicOps a b)
     (hd : differs i z) : differs i a ∨ differs i b := by
   simp only [basicOps, ops, List.mem_toFinset, List.mem_cons, List.not_mem_nil, or_false] at hz
   unfold differs at hd ⊢
@@ -144,11 +145,11 @@ theorem ops_differs (i : Fin 150) (a b : W) (z : W) (hz : z ∈ basicOps a b)
     · exact .inl ⟨ht, hfa⟩
     · exact .inr ⟨ht, hfb⟩
 
-theorem sep_spec (a : W) (i : Fin 150) : (sep a).getLsbD i.val = true ↔ differs i a := by
-  have hi : i.val < 150 := i.isLt
+theorem sep_spec (a : W) (i : Fin 128) : (sep a).getLsbD i.val = true ↔ differs i a := by
+  have hi : i.val < 128 := i.isLt
   simp [sep, differs, hi, Nat.add_comm]
 
-theorem cuts_spec (ws : List W) (i : Fin 150) :
+theorem cuts_spec (ws : List W) (i : Fin 128) :
     (cuts ws).getLsbD i.val = true ↔ ∃ w ∈ ws, differs i w := by
   induction ws with
   | nil => simp [cuts]
@@ -164,7 +165,7 @@ theorem cuts_full {g : W} (hg : g = target) {k : ℕ} {ws : List W}
   intro j hj
   have hw := live_separates (differs ⟨j, hj⟩) (hd ⟨j,hj⟩) (ops_differs ⟨j, hj⟩) h
   have hbit := (cuts_spec ws ⟨j, hj⟩).mpr (by simpa using hw)
-  change (cuts ws)[j] = (BitVec.allOnes 150)[j]
+  change (cuts ws)[j] = (BitVec.allOnes 128)[j]
   rw [BitVec.getElem_allOnes]
   simpa only [BitVec.getLsbD_eq_getElem hj] using hbit
 
@@ -221,7 +222,7 @@ def M60 : ℕ := bigNat_0
 def P60 : ℕ := bigNat_1
 
 def nsep (x : ℕ) : ℕ :=
-  Nat.land (Nat.mod x P60) (Nat.sub M60 (Nat.mod (Nat.shiftRight x 150) P60))
+  Nat.land (Nat.mod x P60) (Nat.sub M60 (Nat.mod (Nat.shiftRight x 128) P60))
 
 def ncuts (ws : List ℕ) : ℕ :=
   List.rec (motive := fun _ => ℕ) 0 (fun w _ ih => Nat.lor (nsep w) ih) ws
@@ -487,106 +488,6 @@ theorem nopt_succ (k : ℕ) (ws : List ℕ) :
   rw [← stepF_eq]
   rfl
 
-
--- Table layer (new): a lookup table of states already proven dead, so that repeated states are searched once.
-def lbeq (a : List ℕ) : List ℕ → Bool :=
-  List.rec (motive := fun _ => List ℕ → Bool)
-    (fun b => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) b)
-    (fun x _ ih b => List.rec (motive := fun _ => Bool) false
-      (fun y ys _ => Bool.rec false (ih ys) (Nat.beq x y)) b) a
-
-theorem lbeq_eq (a : List ℕ) : ∀ b : List ℕ, lbeq a b = true → a = b := by
-  induction a with
-  | nil =>
-    intro b h
-    cases b with
-    | nil => rfl
-    | cons y ys =>
-      change false = true at h
-      exact absurd h (by decide)
-  | cons x xs ih =>
-    intro b h
-    cases b with
-    | nil =>
-      change false = true at h
-      exact absurd h (by decide)
-    | cons y ys =>
-      change Bool.rec false (lbeq xs ys) (Nat.beq x y) = true at h
-      cases hb : Nat.beq x y
-      · rw [hb] at h
-        exact absurd (show false = true from h) (by decide)
-      · rw [hb] at h
-        rw [Nat.eq_of_beq_eq_true hb, ih ys h]
-
-def memT (L : List (ℕ × List ℕ)) (k : ℕ) (ws : List ℕ) : Bool :=
-  List.rec (motive := fun _ => Bool) false
-    (fun e _ ih => Bool.rec ih true (Bool.rec false (lbeq e.2 ws) (Nat.beq e.1 k))) L
-
-theorem memT_mem (L : List (ℕ × List ℕ)) (k : ℕ) (ws : List ℕ) : memT L k ws = true → (k, ws) ∈ L := by
-  induction L with
-  | nil =>
-    intro h
-    change false = true at h
-    exact absurd h (by decide)
-  | cons e L ih =>
-    intro h
-    rcases e with ⟨k', ws'⟩
-    change Bool.rec (memT L k ws) true (Bool.rec false (lbeq ws' ws) (Nat.beq k' k)) = true at h
-    cases h1 : Nat.beq k' k
-    · rw [h1] at h
-      exact List.mem_cons_of_mem _ (ih h)
-    · cases h2 : lbeq ws' ws
-      · rw [h1, h2] at h
-        exact List.mem_cons_of_mem _ (ih h)
-      · have e1 := Nat.eq_of_beq_eq_true h1
-        have e2 := lbeq_eq ws' ws h2
-        subst e1
-        subst e2
-        exact List.mem_cons_self
-
-def noptT (L : List (ℕ × List ℕ)) (k : ℕ) (ws : List ℕ) : Bool :=
-  Nat.rec (motive := fun _ => List ℕ → Bool) (fun ws => nisGoal ws)
-    (fun k1 ih ws => Bool.rec (stepF k1 ih ws) false (memT L (Nat.succ k1) ws)) k ws
-
-def Good (L : List (ℕ × List ℕ)) : Prop := ∀ e ∈ L, nopt e.1 e.2 = false
-
-theorem good_nil : Good [] := fun e h => absurd h (List.not_mem_nil)
-
-theorem good_cons {k : ℕ} {ws : List ℕ} {L : List (ℕ × List ℕ)} (h : nopt k ws = false) (hL : Good L) :
-    Good ((k, ws) :: L) := by
-  intro e he
-  rcases List.mem_cons.mp he with rfl | he
-  · exact h
-  · exact hL e he
-
-theorem noptT_sound (L : List (ℕ × List ℕ)) (hL : Good L) (k : ℕ) :
-    ∀ ws, nopt k ws = true → noptT L k ws = true := by
-  induction k with
-  | zero => intro ws h; exact h
-  | succ k ih =>
-    intro ws h
-    cases hm : memT L (k + 1) ws
-    · change Bool.rec (stepF k (noptT L k) ws) false (memT L (k + 1) ws) = true
-      rw [hm]
-      change stepF k (noptT L k) ws = true
-      rw [stepF_eq]
-      rw [nopt_succ] at h
-      simp only [Bool.or_eq_true, List.any_eq_true] at h ⊢
-      rcases h with h | ⟨c, hc, hc2⟩
-      · exact Or.inl h
-      · exact Or.inr ⟨c, hc, ih c hc2⟩
-    · have h2 : nopt (k + 1) ws = false := hL _ (memT_mem L (k + 1) ws hm)
-      rw [h2] at h
-      exact absurd h (by decide)
-
-theorem dead_of (L : List (ℕ × List ℕ)) (hL : Good L) (k : ℕ) (ws : List ℕ)
-    (h : noptT L k ws = false) : nopt k ws = false := by
-  cases hn : nopt k ws
-  · rfl
-  · have h2 := noptT_sound L hL k ws hn
-    rw [h] at h2
-    exact absurd h2 (by decide)
-
 end Fast
 
 -- The numbers are the values of the bit-vector words; the plain-style children cover the live
@@ -595,7 +496,7 @@ noncomputable section Bridge
 
 theorem beq_of_eq {a b : ℕ} (h : a = b) : Nat.beq a b = true := h ▸ Nat.beq_refl a
 
-theorem negOne60 : (-1 : BitVec 150).toNat = M60 := by decide
+theorem negOne60 : (-1 : BitVec 128).toNat = M60 := by decide
 
 theorem nsep_toNat (w : W) : nsep w.toNat = (sep w).toNat := by
   simp only [nsep, sep, BitVec.toNat_and, BitVec.toNat_not, BitVec.toNat_setWidth,
@@ -1048,7 +949,7 @@ end Bridge
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
 def holds (av : Finset W) (z : W) : Prop :=
-  z = 0 ∨ z = BitVec.allOnes 300 ∨ z ∈ av
+  z = 0 ∨ z = BitVec.allOnes 256 ∨ z ∈ av
 
 theorem holds_insert {av : Finset W} {z a : W} (h : holds av z) : holds (insert a av) z := by
   rcases h with h | h | h
@@ -1059,12 +960,12 @@ theorem holds_insert {av : Finset W} {z a : W} (h : holds av z) : holds (insert 
 def reachable (av : Finset W) (z : W) : Prop :=
   holds av z ∨ ∃ a ∈ av, ∃ b ∈ av, a ≠ b ∧ ∃ w ∈ basicOps a b, holds (insert w av) z
 
-theorem or_all (x : W) : x ||| BitVec.allOnes 300 = BitVec.allOnes 300 := by
+theorem or_all (x : W) : x ||| BitVec.allOnes 256 = BitVec.allOnes 256 := by
   apply BitVec.eq_of_getElem_eq
   intro i hi
   rw [BitVec.getElem_or, BitVec.getElem_allOnes, Bool.or_true]
 
-theorem all_or (x : W) : BitVec.allOnes 300 ||| x = BitVec.allOnes 300 := by
+theorem all_or (x : W) : BitVec.allOnes 256 ||| x = BitVec.allOnes 256 := by
   apply BitVec.eq_of_getElem_eq
   intro i hi
   rw [BitVec.getElem_or, BitVec.getElem_allOnes, Bool.true_or]
@@ -1107,34 +1008,34 @@ theorem or_reach {av : Finset W} {x y : W} (hx : holds av x) (hy : holds av y) :
   · exact .inr ⟨x, ha, y, hb, h, x ||| y, by simp [basicOps, ops],
       .inr (.inr (Finset.mem_insert_self _ _))⟩
 
-def bit (k : Fin 300) (z : W) : Bool := z[k.val]
+def bit (k : Fin 256) (z : W) : Bool := z[k.val]
 
 def step (w : List Bool) (g : Gate) : List Bool :=
   w ++ [g.op.eval (g.inputs.map fun i => w.getD i false)]
 
-theorem read_bit (w : List W) (i : ℕ) (k : Fin 300) :
+theorem read_bit (w : List W) (i : ℕ) (k : Fin 256) :
     (w.map (bit k)).getD i false = bit k (w.getD i 0) := by
   by_cases h : i < w.length
   · simp [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem h]
   · simp [List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_eq_none (Nat.le_of_not_gt h), bit]
 
-theorem bit_zero (k : Fin 300) : (0 : W)[k.val] = false := by
-  change (0#300)[k.val] = false
+theorem bit_zero (k : Fin 256) : (0 : W)[k.val] = false := by
+  change (0#256)[k.val] = false
   simp
 
-theorem bit_ones (k : Fin 300) : (BitVec.allOnes 300)[k.val] = true := by
+theorem bit_ones (k : Fin 256) : (BitVec.allOnes 256)[k.val] = true := by
   rw [BitVec.getElem_allOnes]
 
 def legal (g : Gate) : Prop := (g.op = .and ∨ g.op = .or) ∧ g.inputs.length ≤ 2
 
 def action (w : List W) (g : Gate) : W := match g.op with
-  | .and => (g.inputs.map fun i => w.getD i 0).foldr (· &&& ·) (BitVec.allOnes 300)
+  | .and => (g.inputs.map fun i => w.getD i 0).foldr (· &&& ·) (BitVec.allOnes 256)
   | .or => (g.inputs.map fun i => w.getD i 0).foldr (· ||| ·) 0
   | _ => 0
 
 set_option maxRecDepth 5000 in
-theorem action_spec (w : List W) (g : Gate) (hg : legal g) (k : Fin 300) :
+theorem action_spec (w : List W) (g : Gate) (hg : legal g) (k : Fin 256) :
     step (w.map (bit k)) g = (w ++ [action w g]).map (bit k) := by
   obtain ⟨op, args⟩ := g
   obtain ⟨hop, cap⟩ := hg
@@ -1165,7 +1066,7 @@ theorem gate_reach (w : List W) (av : Finset W) (hw : ∀ u ∈ w, holds av u)
   all_goals rcases hop with rfl | rfl <;> simp only [action, List.map_nil, List.map_cons,
     List.foldr_nil, List.foldr_cons,
     show ∀ x : W, x ||| (0 : W) = x from fun x => BitVec.or_zero,
-    show ∀ x : W, x &&& BitVec.allOnes 300 = x from fun x => BitVec.and_allOnes]
+    show ∀ x : W, x &&& BitVec.allOnes 256 = x from fun x => BitVec.and_allOnes]
   all_goals first
     | exact .inl (.inl rfl)
     | exact .inl (.inr (.inl rfl))
@@ -1187,7 +1088,7 @@ theorem compile (gs : List Gate) (out : ℕ) (hg : ∀ g ∈ gs, legal g)
     have h := hv ▸ available_read hw out
     rcases h with zero | ones | mem
     · exact False.elim ((by decide : target ≠ 0) zero)
-    · exact False.elim ((by decide : target ≠ BitVec.allOnes 300) ones)
+    · exact False.elim ((by decide : target ≠ BitVec.allOnes 256) ones)
     · exact mem
   | cons g gs ih =>
     let z := action w g
@@ -1209,25 +1110,26 @@ theorem compile (gs : List Gate) (out : ℕ) (hg : ∀ g ∈ gs, legal g)
     · exact Or.inr ⟨a, ha, b, hb, ne, new, op,
         cont (insert new av) (fun u hu => holds_insert (hw u hu)) rep⟩
 
-
-
+-- the vertex words, the cell of each of the 256 positions, and the graph
 def inputs : List W := [bigNat_2, bigNat_3, bigNat_4, bigNat_5, bigNat_6, bigNat_7, bigNat_8, bigNat_9, bigNat_10, bigNat_11]
 
-def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 1, 1, 2, 3, 3, 4, 4]
-def cellV : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3]
+def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 3, 4, 2, 2, 0, 2, 3, 4, 0, 1, 2, 3, 4, 3, 3, 3, 3, 0, 1, 2, 3, 3, 4, 4, 4, 4, 0, 1, 2, 4, 4, 1, 1, 2, 3, 3, 4, 4, 1, 1, 2, 3, 3, 4, 4, 0, 0, 0, 2, 3, 3, 4, 4, 0, 0, 0, 2, 3, 3, 4, 4, 0, 0, 2, 3, 4, 0, 0, 0, 1, 1, 3, 3, 4, 4, 0, 0, 0, 1, 1, 3, 3, 4, 4, 0, 0, 1, 1, 3, 4, 0, 0, 1, 3, 4, 0, 0, 0, 1, 1, 2, 4, 4, 0, 0, 0, 1, 1, 2, 4, 4, 0, 0, 1, 4]
 
-def uOf (k : Fin 300) : Fin 5 := Fin.ofNat 5 (cellU.getD k.val 0)
-def vOf (k : Fin 300) : Fin 5 := Fin.ofNat 5 (cellV.getD k.val 0)
+def cellV : List ℕ := [0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 2, 2, 2, 2, 2, 0, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0, 0, 1, 1, 4, 4, 4, 4, 4, 0, 0, 1, 1, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 2, 3, 4, 2, 3, 4, 3, 4, 3, 4, 2, 3, 4, 2, 2, 4, 4, 2, 4, 2, 2, 3, 3, 4, 3, 3, 2, 3, 2, 3, 4, 4, 4, 2, 3, 2, 3, 2, 3, 4, 4, 4, 2, 3, 3, 4, 4, 2, 3, 2, 3, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 4, 2, 3, 2, 3, 2, 3, 4, 4, 2, 3, 2, 3, 3, 4, 4, 3, 3, 2, 3, 4, 3, 4, 2, 3, 2, 3, 2, 3, 4, 3, 4, 2, 3, 2, 3, 3, 4, 3, 4, 3, 3, 2, 4, 4, 2, 2, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 4, 3, 4, 4, 2, 3, 2, 3, 3, 2]
+
+def uOf (k : Fin 256) : Fin 5 := Fin.ofNat 5 (cellU.getD k.val 0)
+
+def vOf (k : Fin 256) : Fin 5 := Fin.ofNat 5 (cellV.getD k.val 0)
 
 def graph : Fin 5 → Fin 5 → Bool := (fun (u : Fin 5) (v : Fin 5) => (20561123 : ℕ).testBit (5 * u.val + v.val))
 
 set_option maxRecDepth 32000 in
-theorem sample_inputs : ∀ k : Fin 300,
+theorem sample_inputs : ∀ k : Fin 256,
     inputs.map (bit k) = PEqualNP.Represents.oneEach (uOf k) (vOf k) := by
   decide +kernel
 
 set_option maxRecDepth 32000 in
-theorem sample_target : ∀ k : Fin 300, graph (uOf k) (vOf k) = bit k target := by
+theorem sample_target : ∀ k : Fin 256, graph (uOf k) (vOf k) = bit k target := by
   decide +kernel
 
 theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset → False) :
@@ -1237,7 +1139,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     intro g hgm
     obtain ⟨hop, hlen⟩ := hmono g hgm
     exact ⟨by simpa using hop, hlen⟩
-  have he : ∀ k : Fin 300,
+  have he : ∀ k : Fin 256,
       (C.gates.foldl step (inputs.map (bit k))).getD C.output false = bit k target := by
     intro k
     have h := hrep (uOf k) (vOf k)
@@ -1253,8 +1155,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     | step _ ih => exact Or.inl ih
   exact impossible (lift hsize run)
 
-
-
+-- No build of 8 steps reaches the target from the vertex words.
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 theorem roots_ok :
@@ -1275,5 +1176,6 @@ theorem PEqualNP.Outside.L_meta_72724 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 8 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 20561123 (5 * i.val + j.val)) C) :=
-  fun ⟨C, h1, _, h3, h4⟩ => PEqualNP.Outside.L_meta_72724.main ⟨C, h1, h3, h4⟩
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 20561123 (5 * i.val + j.val)) C) := by
+  rintro ⟨C, hm, _, hs, hr⟩
+  exact PEqualNP.Outside.L_meta_72724.main ⟨C, hm, hs, hr⟩
