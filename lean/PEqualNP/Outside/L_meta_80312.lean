@@ -1,31 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_80312
+open PEqualNP.CircuitLowerBounds
 
-def C : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨PEqualNP.CircuitLowerBounds.GateOp.or, [8, 11]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [4, 6]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [2, 3]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [9, 14]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [13, 15]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [4, 5]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [6, 10]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [17, 18]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [1, 12]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [7, 20]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [0, 12]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [1, 5]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [22, 23]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.and, [21, 24]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [16, 19]⟩, ⟨PEqualNP.CircuitLowerBounds.GateOp.or, [25, 26]⟩], 27⟩
+namespace PEqualNP.Outside.L_meta_80312_aux
 
-theorem basis : PEqualNP.MetaComplexity.Monotone2 C := by
-  intro g hg
-  simp only [C, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+def circ : Circuit :=
+  ⟨[⟨.or, [0, 6]⟩, ⟨.or, [5, 12]⟩, ⟨.or, [9, 13]⟩, ⟨.or, [5, 6]⟩, ⟨.or, [2, 10]⟩, ⟨.or, [3, 16]⟩, ⟨.or, [1, 11]⟩, ⟨.or, [10, 14]⟩, ⟨.or, [8, 18]⟩, ⟨.and, [5, 6]⟩, ⟨.or, [4, 7]⟩, ⟨.and, [19, 22]⟩, ⟨.and, [15, 17]⟩, ⟨.or, [20, 23]⟩, ⟨.or, [21, 25]⟩, ⟨.or, [24, 26]⟩], 27⟩
 
-theorem back : PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C := by
-  unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack PEqualNP.MetaComplexity.NestedCover.gateAt
-  decide +kernel
-
-theorem sz : C.size ≤ 16 := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rep : PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 60089065446 (6 * i.val + j.val)) C := by
-  unfold PEqualNP.Represents.Represents
-  decide +kernel
-
-end PEqualNP.Outside.L_meta_80312
+end PEqualNP.Outside.L_meta_80312_aux
 
 theorem PEqualNP.Outside.L_meta_80312 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 16 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 60089065446 (6 * i.val + j.val)) C :=
-  ⟨PEqualNP.Outside.L_meta_80312.C, PEqualNP.Outside.L_meta_80312.basis, PEqualNP.Outside.L_meta_80312.back, PEqualNP.Outside.L_meta_80312.sz, PEqualNP.Outside.L_meta_80312.rep⟩
+  PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 60089065446 (6 * i.val + j.val)) C := by
+  refine ⟨PEqualNP.Outside.L_meta_80312_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_80312_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
