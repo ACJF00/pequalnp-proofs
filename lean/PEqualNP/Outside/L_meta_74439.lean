@@ -1,37 +1,22 @@
 import PEqualNP.Defs
 
+open PEqualNP.CircuitLowerBounds
+
 namespace PEqualNP.Outside.L_meta_74439_aux
 
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
-
-def C_ : Circuit := ⟨[⟨.or, [2, 3]⟩, ⟨.or, [10, 4]⟩, ⟨.or, [6, 8]⟩, ⟨.and, [11, 12]⟩, ⟨.or, [1, 3]⟩, ⟨.or, [5, 6]⟩, ⟨.or, [15, 7]⟩, ⟨.and, [14, 16]⟩, ⟨.or, [5, 13]⟩, ⟨.or, [18, 17]⟩, ⟨.or, [19, 4]⟩], 20⟩
-
-def okB (C : Circuit) : Bool :=
-  C.gates.all fun g =>
-    (match g.op with | GateOp.and => true | GateOp.or => true | _ => false) &&
-    Nat.ble g.inputs.length 2
-
-theorem okB_sound (C : Circuit) (h : okB C = true) : Monotone2 C := by
-  intro g hg
-  have h1 := List.all_eq_true.1 h g hg
-  simp only [Bool.and_eq_true, Nat.ble_eq] at h1
-  refine ⟨?_, h1.2⟩
-  cases hop : g.op <;> simp [hop] at h1 ⊢
-
-theorem main :
-∃ C : PEqualNP.CircuitLowerBounds.Circuit,
-  PEqualNP.MetaComplexity.Monotone2 C ∧
-  PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
-  C.size ≤ 14 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 33008865 (5 * i.val + j.val)) C :=
-  ⟨C_, okB_sound C_ (by decide +kernel), by decide +kernel, by decide, by decide +kernel⟩
+def circ : Circuit :=
+  ⟨[⟨.and, [0, 5]⟩, ⟨.or, [5, 6]⟩, ⟨.or, [11, 7]⟩, ⟨.and, [1, 12]⟩, ⟨.or, [11, 8]⟩, ⟨.and, [2, 14]⟩, ⟨.or, [12, 8]⟩, ⟨.and, [3, 16]⟩, ⟨.or, [16, 9]⟩, ⟨.and, [4, 18]⟩, ⟨.or, [10, 13]⟩, ⟨.or, [20, 15]⟩, ⟨.or, [21, 17]⟩, ⟨.or, [22, 19]⟩], 23⟩
 
 end PEqualNP.Outside.L_meta_74439_aux
 
-theorem PEqualNP.Outside.L_meta_74439 :
-∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_74439 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 14 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 33008865 (5 * i.val + j.val)) C :=
-  PEqualNP.Outside.L_meta_74439_aux.main
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 33008865 (5 * i.val + j.val)) C := by
+  refine ⟨PEqualNP.Outside.L_meta_74439_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_74439_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
