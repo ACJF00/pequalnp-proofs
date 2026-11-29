@@ -1,39 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_80302
-
 open PEqualNP.CircuitLowerBounds
 
-def witness : Circuit :=
-  ⟨[⟨GateOp.or, [3, 0]⟩,
-    ⟨GateOp.or, [11, 9]⟩,
-    ⟨GateOp.and, [12, 13]⟩,
-    ⟨GateOp.or, [3, 2]⟩,
-    ⟨GateOp.or, [8, 7]⟩,
-    ⟨GateOp.and, [15, 16]⟩,
-    ⟨GateOp.or, [5, 4]⟩,
-    ⟨GateOp.or, [7, 6]⟩,
-    ⟨GateOp.and, [18, 19]⟩,
-    ⟨GateOp.or, [9, 7]⟩,
-    ⟨GateOp.and, [1, 21]⟩,
-    ⟨GateOp.and, [0, 6]⟩,
-    ⟨GateOp.and, [4, 10]⟩,
-    ⟨GateOp.or, [14, 17]⟩,
-    ⟨GateOp.or, [25, 20]⟩,
-    ⟨GateOp.or, [26, 22]⟩,
-    ⟨GateOp.or, [27, 23]⟩,
-    ⟨GateOp.or, [28, 24]⟩], 29⟩
+namespace PEqualNP.Outside.L_meta_80302_aux
 
-end PEqualNP.Outside.L_meta_80302
+def circ : Circuit :=
+  ⟨[⟨.or, [6, 9]⟩, ⟨.or, [12, 11]⟩, ⟨.and, [0, 13]⟩, ⟨.or, [7, 9]⟩, ⟨.and, [1, 15]⟩, ⟨.or, [7, 8]⟩, ⟨.and, [2, 17]⟩, ⟨.or, [17, 9]⟩, ⟨.or, [19, 11]⟩, ⟨.and, [3, 20]⟩, ⟨.or, [6, 7]⟩, ⟨.or, [22, 10]⟩, ⟨.and, [4, 23]⟩, ⟨.and, [5, 22]⟩, ⟨.or, [14, 16]⟩, ⟨.or, [26, 18]⟩, ⟨.or, [27, 21]⟩, ⟨.or, [28, 24]⟩, ⟨.or, [29, 25]⟩], 30⟩
 
-open PEqualNP.Outside.L_meta_80302 in
+end PEqualNP.Outside.L_meta_80302_aux
+
 theorem PEqualNP.Outside.L_meta_80302 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 19 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 6) (j : Fin 6) => Nat.testBit 3552076457 (6 * i.val + j.val)) C := by
-  refine ⟨witness, ?_, ?_, by decide, ?_⟩
-  · simp [PEqualNP.MetaComplexity.Monotone2, witness]
-  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack
-    decide +kernel
-  · decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_80302_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_80302_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
