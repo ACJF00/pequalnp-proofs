@@ -1,16 +1,12 @@
 import PEqualNP.Defs
 
+open PEqualNP.CircuitLowerBounds
+
 namespace PEqualNP.Outside.L_meta_73517_aux
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity PEqualNP.MetaComplexity.NestedCover
-def ckt : Circuit := ⟨[⟨.or, [5, 7]⟩, ⟨.and, [1, 10]⟩, ⟨.or, [5, 6]⟩, ⟨.or, [8, 12]⟩, ⟨.and, [2, 13]⟩, ⟨.and, [0, 7]⟩, ⟨.or, [6, 7]⟩, ⟨.or, [5, 16]⟩, ⟨.or, [8, 17]⟩, ⟨.and, [3, 18]⟩, ⟨.or, [9, 17]⟩, ⟨.and, [4, 20]⟩, ⟨.or, [14, 15]⟩, ⟨.or, [11, 22]⟩, ⟨.or, [19, 23]⟩, ⟨.or, [21, 24]⟩], 25⟩
-lemma fan : Monotone2 ckt := by
-  intro g hg
-  simp only [ckt, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-lemma rb : ReadsBack 10 ckt := by
-  intro j hj i hi
-  simp only [ckt, List.length_cons, List.length_nil] at hj
-  interval_cases j <;> simp only [gateAt, ckt, List.getD_cons_zero, List.getD_cons_succ, List.mem_cons, List.not_mem_nil, or_false] at hi <;> omega
+
+def circ : Circuit :=
+  ⟨[⟨.and, [0, 7]⟩, ⟨.or, [5, 7]⟩, ⟨.and, [1, 11]⟩, ⟨.or, [5, 6]⟩, ⟨.or, [13, 8]⟩, ⟨.and, [2, 14]⟩, ⟨.or, [13, 7]⟩, ⟨.or, [16, 8]⟩, ⟨.and, [3, 17]⟩, ⟨.or, [16, 9]⟩, ⟨.and, [4, 19]⟩, ⟨.or, [10, 12]⟩, ⟨.or, [21, 15]⟩, ⟨.or, [22, 18]⟩, ⟨.or, [23, 20]⟩], 24⟩
+
 end PEqualNP.Outside.L_meta_73517_aux
 
 theorem PEqualNP.Outside.L_meta_73517 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
@@ -18,4 +14,9 @@ theorem PEqualNP.Outside.L_meta_73517 : ∃ C : PEqualNP.CircuitLowerBounds.Circ
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 17 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 24620196 (5 * i.val + j.val)) C := by
-  exact ⟨PEqualNP.Outside.L_meta_73517_aux.ckt, PEqualNP.Outside.L_meta_73517_aux.fan, PEqualNP.Outside.L_meta_73517_aux.rb, by decide, by decide +kernel⟩
+  refine ⟨PEqualNP.Outside.L_meta_73517_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_73517_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
