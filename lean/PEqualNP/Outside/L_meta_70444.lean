@@ -1,45 +1,22 @@
-import Mathlib.Tactic
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_70444
+open PEqualNP.CircuitLowerBounds
 
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
+namespace PEqualNP.Outside.L_meta_70444_aux
 
-def witness : Circuit :=
-  ⟨[⟨.or, [5, 6]⟩,
-     ⟨.or, [6, 7]⟩,
-     ⟨.or, [5, 8]⟩,
-     ⟨.or, [5, 11]⟩,
-     ⟨.or, [11, 12]⟩,
-     ⟨.and, [0, 10]⟩,
-     ⟨.and, [1, 11]⟩,
-     ⟨.and, [2, 13]⟩,
-     ⟨.and, [3, 12]⟩,
-     ⟨.and, [4, 14]⟩,
-     ⟨.or, [15, 16]⟩,
-     ⟨.or, [17, 20]⟩,
-     ⟨.or, [18, 21]⟩,
-     ⟨.or, [19, 22]⟩], 23⟩
+def circ : Circuit :=
+  ⟨[⟨.or, [0, 2]⟩, ⟨.or, [10, 4]⟩, ⟨.or, [5, 6]⟩, ⟨.and, [11, 12]⟩, ⟨.or, [1, 2]⟩, ⟨.or, [14, 4]⟩, ⟨.or, [6, 7]⟩, ⟨.and, [15, 16]⟩, ⟨.or, [3, 4]⟩, ⟨.or, [5, 8]⟩, ⟨.and, [18, 19]⟩, ⟨.or, [13, 17]⟩, ⟨.or, [21, 20]⟩], 22⟩
 
-lemma witnessLegal : FanInTwo witness := by
-  simp [FanInTwo, witness, Set.mem_insert_iff]
+end PEqualNP.Outside.L_meta_70444_aux
 
-lemma witnessReadsBack : NestedCover.ReadsBack 10 witness := by
-  intro i hi w hw
-  have bound : i < 14 := by simpa [witness] using hi
-  interval_cases i <;> simp [NestedCover.gateAt, witness] at hw <;> omega
-
-lemma witnessCorrect :
-    PEqualNP.Represents.Represents (fun (i j : Fin 5) =>
-      Nat.testBit 16030915 (5 * i.val + j.val)) witness := by
-  decide +kernel
-
-end PEqualNP.Outside.L_meta_70444
-
-theorem PEqualNP.Outside.L_meta_70444 : (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_70444 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.FanInTwo C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 15 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 16030915 (5 * i.val + j.val)) C) := by
-  open PEqualNP.Outside.L_meta_70444 in
-  exact ⟨witness, witnessLegal, witnessReadsBack, by decide, witnessCorrect⟩
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 16030915 (5 * i.val + j.val)) C := by
+  refine ⟨PEqualNP.Outside.L_meta_70444_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_70444_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
