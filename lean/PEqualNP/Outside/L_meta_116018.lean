@@ -1,37 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_116018
+open PEqualNP.CircuitLowerBounds
 
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
-open PEqualNP.MetaComplexity.NestedCover
+namespace PEqualNP.Outside.L_meta_116018_aux
 
-private def witness : Circuit :=
-  ⟨[⟨.or, [0, 1]⟩,
-    ⟨.or, [7, 8]⟩,
-    ⟨.and, [0, 6]⟩,
-    ⟨.and, [10, 11]⟩,
-    ⟨.or, [9, 12]⟩,
-    ⟨.or, [13, 14]⟩,
-    ⟨.not, [15]⟩], 16⟩
+def circ : Circuit :=
+  ⟨[⟨.not, [9]⟩, ⟨.not, [0]⟩, ⟨.and, [1, 6]⟩, ⟨.not, [1]⟩, ⟨.and, [11, 13]⟩, ⟨.and, [10, 14]⟩, ⟨.or, [5, 15]⟩, ⟨.and, [7, 10]⟩, ⟨.or, [12, 16]⟩], 18⟩
 
-private theorem witness_basis : PEqualNP.MetaComplexity.FanInTwo witness := by
-  simp [PEqualNP.MetaComplexity.FanInTwo, witness]
-
-private theorem witness_readsBack : ReadsBack 10 witness := by
-  have h : ∀ j : Fin 7, (gateAt witness j.val).inputs.all
-      (fun i => decide (i < 10 + j.val)) = true := by decide +kernel
-  intro j hj i hi
-  exact of_decide_eq_true (List.all_eq_true.mp (h ⟨j, hj⟩) i hi)
-
-end PEqualNP.Outside.L_meta_116018
+end PEqualNP.Outside.L_meta_116018_aux
 
 theorem PEqualNP.Outside.L_meta_116018 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.FanInTwo C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 9 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 16235617 (5 * i.val + j.val)) C := by
-  refine ⟨PEqualNP.Outside.L_meta_116018.witness,
-    PEqualNP.Outside.L_meta_116018.witness_basis,
-    PEqualNP.Outside.L_meta_116018.witness_readsBack, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_116018_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_116018_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
