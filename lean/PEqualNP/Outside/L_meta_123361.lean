@@ -3,16 +3,21 @@ import PEqualNP.Defs
 namespace PEqualNP.Outside.L_meta_123361
 def bigNat_0 : Nat := Nat.lor (Nat.shiftLeft (0xffffffffffffffff) 64) 0xffffffffffffffff
 def bigNat_1 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1) 64) 0x0) 64) 0x0
-def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (0x3ffff) 64) 0xfffffc00000000ff
+def bigNat_2 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0x3ffff) 64) 0xfffffc00000000ff
 def bigNat_3 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x3339c631c0006387) 64) 0x60c1c440243bf23) 64) 0x3ffc0000) 64) 0xfff00
 def bigNat_4 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xccc00000098c8418) 64) 0x183060003db40048) 64) 0x7ffffc0000000) 64) 0x7ff00000
 def bigNat_5 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x639ce36731860) 64) 0xe1c383bbc0084094) 64) 0xfff8000000000000) 64) 0x3ff80000000
-def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (0xf8000fc07c0000) 64) 0x3fc0380300700
+def bigNat_6 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x0) 64) 0x0) 64) 0xf8000fc07c0000) 64) 0x3fc0380300700
 def bigNat_7 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x1008420040002081) 64) 0x200040400408901) 64) 0xf0001f000000000) 64) 0x1fc003c01c00001
 def bigNat_8 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x110801080004102) 64) 0x4084002011202) 64) 0xf0003e0000000000) 64) 0xfe0003c00e000002
 def bigNat_9 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x84210110800) 64) 0x20408088c0004004) 64) 0x7c0000780007f) 64) 0x70007804
 def bigNat_10 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0x4442108402a68028) 64) 0x48912111149c0018) 64) 0x38001f80) 64) 0xf8018
 def bigNat_11 : Nat := Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (Nat.lor (Nat.shiftLeft (0xaaa525292d481654) 64) 0x952a5222292224e0) 64) 0x3e000) 64) 0xe0
+
+
+-- Adapted from the merged L_meta_10123 and L_meta_9181 of this repository (Apache-2.0) with the data of this graph.
+-- The live-set notions (section Live) are those of the merged L_meta_9181 (which follows
+-- L-meta-1449), Apache-2.0. The rest is new: AND and OR only, on the cells of a bipartite graph.
 
 section Live
 
@@ -108,9 +113,13 @@ theorem first_live {ops : α → α → Finset α} {goal : α} {k : ℕ} {s : Fi
 
 end Live
 
+
+-- AND and OR only. A word holds a wire's values on 128 pairs (a true cell, a false cell): bit i the
+-- true cell of pair i, bit 128 + i its false cell. The target is 1 on every true cell and 0 on
+-- every false cell.
 abbrev W := BitVec 256
 def ops (x y : W) : List W := [x &&& y, x ||| y]
-
+-- the pairs a word has in the right order: 1 on the true cell, 0 on the false cell
 def sep (x : W) : BitVec 128 := x.setWidth 128 &&& ~~~((x >>> 128).setWidth 128)
 def cuts (ws : List W) : BitVec 128 := ws.foldr (fun w v => sep w ||| v) 0
 def target : W := (0 : BitVec 128) ++ (-1 : BitVec 128)
@@ -203,6 +212,10 @@ theorem singleton_list {goal : W} {ws : List W} (hn : ws.Nodup) (hs : ws.toFinse
     | nil => simpa using hs
     | cons => simp at hc
 
+
+-- The search, written for the checker's evaluator: words are plain
+-- numbers, every loop is a recursor, and each state is rebuilt from closed numerals before the
+-- search below it is asked for, so a state met twice is answered from the evaluator's own table.
 noncomputable section Fast
 
 def M60 : ℕ := bigNat_0
@@ -222,13 +235,16 @@ def nisGoal (ws : List ℕ) : Bool :=
     (fun w t _ => List.rec (motive := fun _ => Bool)
       (Nat.beq w M60) (fun _ _ _ => false) t) ws
 
+-- force a word: the continuation receives a closed numeral
 def frc (w : ℕ) (k : ℕ → Bool) : Bool :=
   Nat.rec (motive := fun _ => Bool) (k Nat.zero) (fun m _ => k (Nat.succ m)) w
 
+-- reverse `xs` onto `acc`, then continue
 def revK (xs : List ℕ) (acc : List ℕ) (k : List ℕ → Bool) : Bool :=
   List.rec (motive := fun _ => List ℕ → Bool) (fun acc => k acc) (fun x _ ih acc => ih (x :: acc))
     xs acc
 
+-- insert into an ascending list, then continue
 def insK (w : ℕ) (l : List ℕ) (k : List ℕ → Bool) : Bool :=
   List.rec (motive := fun _ => (List ℕ → Bool) → Bool) (fun k => k [w])
     (fun x xs ih k => Bool.rec (ih (fun l2 => k (x :: l2))) (k (w :: x :: xs)) (Nat.ble w x)) l k
@@ -237,6 +253,7 @@ def call (next : List ℕ → Bool) (c : List ℕ) : Bool := Bool.rec false true
 
 def orB (x y : Bool) : Bool := Bool.rec y true x
 
+-- no slack: both operands leave the live set
 def one0 (next : List ℕ → Bool) (base : ℕ) (pre mid post : List ℕ) (w : ℕ) : Bool :=
   Bool.rec false
     (frc w (fun w2 => revK mid post (fun m => revK pre m (fun r =>
@@ -247,6 +264,7 @@ def pair0 (next : List ℕ → Bool) (a b _sa _sb base : ℕ) (pre mid post : Li
   orB (one0 next base pre mid post (Nat.land a b))
     (one0 next base pre mid post (Nat.lor a b))
 
+-- with slack: an operand may stay
 def oneG (next : List ℕ → Bool) (extra a b sa sb base : ℕ) (pre mid post : List ℕ) (w : ℕ) :
     Bool :=
   frc w (fun w2 => revK mid post (fun m => revK pre m (fun r =>
@@ -264,6 +282,7 @@ def pairG (next : List ℕ → Bool) (extra a b sa sb base : ℕ) (pre mid post 
   orB (oneG next extra a b sa sb base pre mid post (Nat.land a b))
     (oneG next extra a b sa sb base pre mid post (Nat.lor a b))
 
+-- the second operand runs over `rest`; `mid` holds the words between the operands, reversed
 def innerAux (P : ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ → List ℕ → List ℕ → Bool) (a sa : ℕ)
     (pre : List ℕ) (preCut : ℕ) (rest mid : List ℕ) (midCut : ℕ) : Bool :=
   List.rec (motive := fun _ => List ℕ → ℕ → Bool) (fun _ _ => false)
@@ -272,6 +291,7 @@ def innerAux (P : ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ → List ℕ 
         (P a b sa (nsep b) (Nat.lor (Nat.lor preCut midCut) (ncuts post)) pre mid post))
     rest mid midCut
 
+-- the first operand runs over `ws`; `pre` holds the words before it, reversed
 def outerAux (P : ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ → List ℕ → List ℕ → Bool) (ws pre : List ℕ)
     (preCut : ℕ) : Bool :=
   List.rec (motive := fun _ => List ℕ → ℕ → Bool) (fun _ _ => false)
@@ -290,6 +310,7 @@ def nopt (k : ℕ) (ws : List ℕ) : Bool :=
   Nat.rec (motive := fun _ => List ℕ → Bool) (fun ws => nisGoal ws)
     (fun k1 ih ws => stepF k1 ih ws) k ws
 
+-- the same in plain style, for the proofs and for the first step
 def ins (w : ℕ) : List ℕ → List ℕ
   | [] => [w]
   | x :: xs => if Nat.ble w x = true then w :: x :: xs else x :: ins w xs
@@ -469,6 +490,8 @@ theorem nopt_succ (k : ℕ) (ws : List ℕ) :
 
 end Fast
 
+-- The numbers are the values of the bit-vector words; the plain-style children cover the live
+-- steps of the bit-vector search.
 noncomputable section Bridge
 
 theorem beq_of_eq {a b : ℕ} (h : a = b) : Nat.beq a b = true := h ▸ Nat.beq_refl a
@@ -811,6 +834,7 @@ theorem nopt_complete {g : W} (hg : g = target) : ∀ (k : ℕ) (ws : List W),
       rw [Bool.or_eq_true]
       exact .inr (List.any_eq_true.mpr ⟨_, hmem, this⟩)
 
+-- the first step is laid out as a list, so that it can be checked in several parts
 def rootsN (n : ℕ) (insN : List ℕ) : List (List ℕ) :=
   insN.sublists.filter (fun ws => Nat.ble ws.length (n + 1) && Nat.beq (ncuts ws) M60)
 
@@ -818,6 +842,7 @@ def allKids (m : ℕ) (insN : List ℕ) : List (List ℕ) := (rootsN (m + 1) ins
 
 def isort (l : List ℕ) : List ℕ := l.foldr ins []
 
+-- sort a list by insertion (every word forced), then continue
 def sortK (l : List ℕ) (k : List ℕ → Bool) : Bool :=
   List.rec (motive := fun _ => (List ℕ → Bool) → Bool) (fun k => k [])
     (fun x _ ih k => ih (fun s => frc x (fun x2 => insK x2 s k))) l k
@@ -848,6 +873,7 @@ theorem isortW_perm (l : List W) : (isortW l).Perm l := by
   | nil => exact .refl _
   | cons x xs ih => exact (insW_perm x (isortW xs)).trans (ih.cons x)
 
+-- a state of the first step, sorted, has no run below it
 def dead (m : ℕ) (c : List ℕ) : Bool := sortK c (fun c2 => Bool.rec true false (nopt m c2))
 
 theorem dead_eq (m : ℕ) (c : List ℕ) : dead m c = !nopt m (isort c) := by
@@ -918,6 +944,8 @@ theorem all_next {α : Type} (p : α → Bool) (l : List α) (i n j : ℕ) (hj :
 
 end Bridge
 
+-- A circuit of AND and OR gates of at most two inputs that is right on every sampled cell gives a
+-- build of the target from the vertex words, with one step for a gate at most.
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
 def holds (av : Finset W) (z : W) : Prop :=
@@ -1082,6 +1110,7 @@ theorem compile (gs : List Gate) (out : ℕ) (hg : ∀ g ∈ gs, legal g)
     · exact Or.inr ⟨a, ha, b, hb, ne, new, op,
         cont (insert new av) (fun u hu => holds_insert (hw u hu)) rep⟩
 
+-- the vertex words, the cell of each of the 256 positions, and the graph
 def inputs : List W := [bigNat_2, bigNat_3, bigNat_4, bigNat_5, bigNat_6, bigNat_7, bigNat_8, bigNat_9, bigNat_10, bigNat_11]
 
 def cellU : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 3, 2, 3, 1, 2, 3, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 2, 3, 2, 2, 1, 2, 2, 1, 2, 2, 2, 2, 3, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 1, 1, 2, 2, 3, 3, 3, 1, 1, 2, 2, 3, 3, 3, 1, 1, 2, 2, 3, 3, 3, 1, 1, 1, 2, 2, 3, 3, 1, 1, 1, 2, 3, 3, 1, 1, 2, 3, 3, 2, 2, 3, 3, 3, 2, 2, 3, 3, 2, 3, 3, 1, 1, 1, 3, 3, 3, 1, 1, 3, 3, 3, 1, 1, 3, 3, 3, 1, 1, 1, 3, 3, 1, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2]
@@ -1126,6 +1155,7 @@ theorem no_rep (s : ℕ) (impossible : build basicOps target s inputs.toFinset �
     | step _ ih => exact Or.inl ih
   exact impossible (lift hsize run)
 
+-- No build of 9 steps reaches the target from the vertex words.
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 theorem roots_ok :
