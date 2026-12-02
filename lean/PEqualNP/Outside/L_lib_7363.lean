@@ -1,278 +1,220 @@
-import Mathlib
+import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.Data.Matrix.Block
+import Mathlib.Tactic
 import PEqualNP.Defs
 
 namespace PEqualNP.Outside.L_lib_7363_aux
 
 open Matrix
 
-theorem step {K X Y : Type} [Field K] [Fintype X] [Fintype Y] (N M : Matrix X Y K)
-    (f φ : X → K) (g ψ : Y → K) (hM : ∀ x y, M x y = N x y + f x * g y)
-    (h1 : φ ⬝ᵥ f = 1) (h2 : ∀ y, ∑ x, φ x * N x y = 0)
-    (h3 : g ⬝ᵥ ψ = 1) (h4 : ∀ x, ∑ y, N x y * ψ y = 0) : M.rank = N.rank + 1 := by
-  have hmv : ∀ z : Y → K, M *ᵥ z = N *ᵥ z + (g ⬝ᵥ z) • f := by
-    intro z; funext x
-    simp only [mulVec, dotProduct, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hM, add_mul,
-      Finset.sum_add_distrib, Finset.sum_mul]
-    congr 1
-    exact Finset.sum_congr rfl fun y _ => by ring
-  have hψ : M *ᵥ ψ = f := by
-    rw [hmv, h3, one_smul]
-    have : N *ᵥ ψ = 0 := funext fun x => h4 x
-    rw [this, zero_add]
-  have hrange : LinearMap.range M.mulVecLin = LinearMap.range N.mulVecLin ⊔ Submodule.span K {f} := by
-    apply le_antisymm
-    · rintro _ ⟨z, rfl⟩
-      rw [mulVecLin_apply, hmv]
-      exact Submodule.add_mem_sup ⟨z, rfl⟩ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self f))
-    · apply sup_le
-      · rintro _ ⟨z, rfl⟩
-        refine ⟨z - (g ⬝ᵥ z) • ψ, ?_⟩
-        rw [mulVecLin_apply, mulVecLin_apply, mulVec_sub, mulVec_smul, hψ, hmv]
-        abel
-      · rw [Submodule.span_singleton_le_iff_mem]
-        exact ⟨ψ, hψ⟩
-  have hf0 : f ≠ 0 := by
-    intro h; rw [h] at h1; simp at h1
-  have hdis : LinearMap.range N.mulVecLin ⊓ Submodule.span K {f} = ⊥ := by
-    rw [eq_bot_iff]
-    rintro w ⟨⟨z, hz⟩, hw⟩
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hw
-    have e1 : φ ⬝ᵥ (c • f) = c := by rw [dotProduct_smul, h1, smul_eq_mul, mul_one]
-    have e2 : φ ⬝ᵥ (c • f) = 0 := by
-      rw [← hz, mulVecLin_apply, dotProduct_mulVec]
-      have : φ ᵥ* N = 0 := funext fun y => h2 y
-      rw [this, zero_dotProduct]
-    have : c = 0 := e1.symm.trans e2
-    simp [this]
-  have := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range N.mulVecLin) (Submodule.span K {f})
-  rw [hdis, finrank_bot, add_zero, finrank_span_singleton hf0] at this
-  rw [Matrix.rank, hrange, this, Matrix.rank]
-
-section
 variable {K : Type} [Field K]
 
-def col (c : Fin 3) : K := if c = 0 then 0 else if c = 1 then 1 else 2
+def c3 (c : Fin 3) : K := if c = (0 : Fin 3) then (0 : K) else if c = (1 : Fin 3) then (1 : K) else (2 : K)
 
-def eqI (a b : K) : K := 1 - (a - b) * (a - b)
+def Fm (n : ℕ) (s : K) : Matrix (Fin n → Fin 3) (Fin n ⊕ (Unit ⊕ Fin n)) K :=
+  Matrix.of fun x i => Sum.elim (fun u => s * c3 (x u))
+    (Sum.elim (fun _ => (1 : K)) (fun u => c3 (x u) ^ 2)) i
 
-def pt {p : ℕ} (u : Fin p) (c : Fin 3) : Fin p → Fin 3 := fun i => if i = u then c else 0
+def pt (n : ℕ) (u : Fin n) (t : Fin 3) : Fin n → Fin 3 := fun w => if w = u then t else 0
 
-theorem sum3 (h3 : (3 : K) = 0) {p : ℕ} (u i : Fin p) :
-    (col (pt u 1 i) : K) + col (pt u 2 i) + col (0 : Fin 3) = 0 := by
-  by_cases h : i = u
-  · simp [pt, col, h]; linear_combination h3
-  · simp [pt, col, h]
+def Lm (n : ℕ) (s : K) : Matrix (Fin n ⊕ (Unit ⊕ Fin n)) (Fin n → Fin 3) K :=
+  Matrix.of fun i x => Sum.elim
+    (fun u => (if x = pt n u 2 then s else 0) - (if x = pt n u 1 then s else 0))
+    (Sum.elim (fun _ => if x = (fun _ => 0) then (1 : K) else 0)
+      (fun u => (if x = (fun _ => 0) then (-1 : K) else 0) - (if x = pt n u 1 then (1 : K) else 0)
+        - (if x = pt n u 2 then (1 : K) else 0))) i
 
-theorem sq3 {p : ℕ} (u i : Fin p) :
-    (col (pt u 1 i) : K) * col (pt u 1 i) + col (pt u 2 i) * col (pt u 2 i) + col (0 : Fin 3) * col (0 : Fin 3)
-      = if i = u then 5 else 0 := by
-  by_cases h : i = u
-  · simp [pt, col, h]; norm_num
-  · simp [pt, col, h]
+theorem pt_ne_zero (n : ℕ) (u : Fin n) (t : Fin 3) (ht : t ≠ 0) :
+    (fun _ => (0 : Fin 3)) ≠ pt n u t := by
+  intro h
+  have := congrFun h u
+  simp [pt] at this
+  exact ht this.symm
 
-def mu {p : ℕ} (u : Fin p) (r : K) : (Fin p → Fin 3) → K := fun x =>
-  ((if x = pt u 1 then 1 else 0) + (if x = pt u 2 then 1 else 0) + (if x = fun _ => 0 then 1 else 0)) / r
+theorem pt12 (n : ℕ) (u : Fin n) : pt n u 1 ≠ pt n u 2 := by
+  intro h
+  have := congrFun h u
+  simp [pt] at this
 
-theorem sum_mu {p : ℕ} (u : Fin p) (r : K) (F : (Fin p → Fin 3) → K) :
-    ∑ x, mu u r x * F x = (F (pt u 1) + F (pt u 2) + F fun _ => 0) / r := by
-  simp only [mu, div_mul_eq_mul_div, add_mul, ite_mul, one_mul, zero_mul]
-  rw [← Finset.sum_div, Finset.sum_add_distrib, Finset.sum_add_distrib]
-  simp
+theorem LF (h3 : (3 : K) = 0) (n : ℕ) (s : K) (hs : s * s = 1) :
+    Lm n s * Fm n s = 1 := by
+  ext i j
+  simp only [Matrix.mul_apply, Lm, Matrix.of_apply]
+  rcases i with u | (_ | u) <;>
+    simp only [Sum.elim_inl, Sum.elim_inr, sub_mul, ite_mul, zero_mul, Finset.sum_sub_distrib,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  all_goals rcases j with w | (_ | w)
+  all_goals simp [Fm, pt, c3, Matrix.one_apply]
+  all_goals (try by_cases hw : w = u)
+  all_goals (try simp_all)
+  all_goals first
+    | (exact fun h => hw h.symm)
+    | ring1
+    | (linear_combination hs)
+    | (linear_combination (-1 : K) * h3)
+    | (linear_combination (-2 : K) * h3)
+    | (linear_combination (-s) * h3)
+    | (linear_combination s * h3)
+    | (linear_combination hs + (-1 : K) * h3)
+    | (linear_combination hs + s * s * h3)
+    | (linear_combination (-2 : K) * hs + (-1 : K) * h3)
+    | (linear_combination (2 : K) * hs + (1 : K) * h3)
+    | (linear_combination (-1 : K) * hs + (-1 : K) * h3)
+    | (linear_combination (1 : K) * hs + (1 : K) * h3)
+    | (linear_combination (-2 : K) * hs + (1 : K) * h3)
+    | (linear_combination (2 : K) * hs + (-1 : K) * h3)
+    | (linear_combination (-1 : K) * hs + (1 : K) * h3)
+    | (linear_combination (2 : K) * hs)
+    | (linear_combination (-2 : K) * hs)
+    | (linear_combination (-1 : K) * hs)
 
-def ev0 {p : ℕ} : (Fin p → Fin 3) → K := fun x => if x = fun _ => 0 then 1 else 0
+theorem finrank_prod_sub {V W : Type} [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    [FiniteDimensional K V] [FiniteDimensional K W] (p : Submodule K V) (q : Submodule K W) :
+    Module.finrank K (p.prod q) = Module.finrank K p + Module.finrank K q := by
+  let f : (p × q) →ₗ[K] (p.prod q) :=
+    LinearMap.codRestrict (p.prod q) (p.subtype.prodMap q.subtype) (fun x => ⟨x.1.2, x.2.2⟩)
+  have hf : Function.Bijective f := by
+    constructor
+    · intro a b hab
+      have h := congrArg Subtype.val hab
+      exact Prod.ext (Subtype.ext (congrArg Prod.fst h)) (Subtype.ext (congrArg Prod.snd h))
+    · intro y
+      exact ⟨(⟨y.1.1, y.2.1⟩, ⟨y.1.2, y.2.2⟩), rfl⟩
+  rw [← (LinearEquiv.ofBijective f hf).finrank_eq, Module.finrank_prod]
 
-theorem sum_ev0 {p : ℕ} (F : (Fin p → Fin 3) → K) : ∑ x, ev0 x * F x = F fun _ => 0 := by
-  simp [ev0]
+theorem rank_fromBlocks_diag {m n m' n' : Type} [Fintype m] [Fintype n] [Fintype m']
+    [Fintype n'] (A : Matrix m n K) (D : Matrix m' n' K) :
+    (fromBlocks A 0 0 D).rank = A.rank + D.rank := by
+  have key : (fromBlocks A 0 0 D).mulVecLin =
+      ((LinearEquiv.sumArrowLequivProdArrow m m' K K).symm.toLinearMap ∘ₗ
+        (A.mulVecLin.prodMap D.mulVecLin)) ∘ₗ
+        (LinearEquiv.sumArrowLequivProdArrow n n' K K).toLinearMap := by
+    apply LinearMap.ext
+    intro v
+    funext i
+    rcases i with i | i <;>
+      simp [LinearEquiv.sumArrowLequivProdArrow, mulVec, dotProduct]
+  unfold Matrix.rank
+  rw [key, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, LinearMap.range_comp,
+    LinearEquiv.finrank_map_eq, LinearMap.range_prodMap, finrank_prod_sub]
 
-variable {p q : ℕ} (A : Matrix (Fin p) (Fin q) K)
+def Nm (p q : ℕ) (r : Fin p → K) (c : Fin q → K) (S : K) :
+    Matrix (Unit ⊕ Fin p) (Unit ⊕ Fin q) K :=
+  fromBlocks (Matrix.of fun _ _ => S) (Matrix.of fun _ v => -c v) (Matrix.of fun u _ => -r u) 0
 
-def N0 : Matrix (Fin p → Fin 3) (Fin q → Fin 3) K :=
-  Matrix.of fun x y => ∑ u, ∑ v, A u v * (2 * col (x u) * col (y v))
+theorem rank_one_entry {m n : Type} [Fintype n] (N : Matrix m n K) (i : m) (j : n)
+    (h : N i j ≠ 0) : 1 ≤ N.rank := by
+  have h1 := rank_submatrix_le N (fun _ : Fin 1 => i) (fun _ : Fin 1 => j)
+  have h2 : (N.submatrix (fun _ : Fin 1 => i) (fun _ : Fin 1 => j)).rank = 1 := by
+    have h' : (N.submatrix (fun _ : Fin 1 => i) (fun _ : Fin 1 => j)).det ≠ 0 := by
+      simpa [det_fin_one] using h
+    have := rank_of_det_ne_zero h'
+    simpa using this
+  omega
 
-def f1 (x : Fin p → Fin 3) : K := ∑ u, (∑ v, A u v) * (1 - col (x u) * col (x u))
+theorem rank_two_entry {m n : Type} [Fintype n] (N : Matrix m n K) (i i' : m) (j j' : n)
+    (h : N i j * N i' j' - N i j' * N i' j ≠ 0) : 2 ≤ N.rank := by
+  have h1 := rank_submatrix_le N ![i, i'] ![j, j']
+  have h2 : (N.submatrix ![i, i'] ![j, j']).rank = 2 := by
+    have h' : (N.submatrix ![i, i'] ![j, j']).det ≠ 0 := by
+      rw [Matrix.det_fin_two]
+      simpa using h
+    have := rank_of_det_ne_zero h'
+    simpa using this
+  omega
 
-def f2 (y : Fin q → Fin 3) : K := -∑ v, (∑ u, A u v) * (col (y v) * col (y v))
+theorem rank_le_fin {m n : Type} [Fintype n] (k : ℕ) (N : Matrix m n K)
+    (X : Matrix m (Fin k) K) (Y : Matrix (Fin k) n K) (h : N = X * Y) : N.rank ≤ k := by
+  rw [h]
+  exact (rank_mul_le_left X Y).trans ((rank_le_card_width X).trans (by simp))
 
-def MM : Matrix (Fin p → Fin 3) (Fin q → Fin 3) K :=
-  Matrix.of fun x y => ∑ u, ∑ v, A u v * eqI (col (x u)) (col (y v))
+open Classical in
+theorem rankN (p q : ℕ) (r : Fin p → K) (c : Fin q → K) (S : K)
+    (hS : S = ∑ u, r u) (hS' : S = ∑ v, c v) :
+    (Nm p q r c S).rank = (if ∃ u, r u ≠ 0 then 1 else 0) + (if ∃ v, c v ≠ 0 then 1 else 0) := by
+  by_cases hr : ∃ u, r u ≠ 0 <;> by_cases hc : ∃ v, c v ≠ 0 <;> simp only [hr, hc, ite_true,
+    ite_false]
+  · obtain ⟨u, hu⟩ := hr
+    obtain ⟨v, hv⟩ := hc
+    apply le_antisymm
+    · apply rank_le_fin 2 _
+        (Matrix.of fun i k => if k = 0 then Sum.elim (fun _ => (1 : K)) (fun _ => 0) i
+          else Sum.elim (fun _ => (0 : K)) (fun u => -r u) i)
+        (Matrix.of fun k j => if k = 0 then Sum.elim (fun _ => S) (fun v => -c v) j
+          else Sum.elim (fun _ => (1 : K)) (fun _ => 0) j)
+      ext i j
+      rcases i with i | i <;> rcases j with j | j <;> simp only [Matrix.mul_apply, Matrix.of_apply] <;>
+        simp [Nm, Fin.sum_univ_two]
+    · apply rank_two_entry _ (Sum.inl ()) (Sum.inr u) (Sum.inl ()) (Sum.inr v)
+      simp [Nm]
+      exact ⟨hv, hu⟩
+  · simp only [not_exists, not_not] at hc
+    have hS0 : S = 0 := by rw [hS']; simp [hc]
+    obtain ⟨u, hu⟩ := hr
+    apply le_antisymm
+    · apply rank_le_fin 1 _
+        (Matrix.of fun i _ => Sum.elim (fun _ => (0 : K)) (fun u => -r u) i)
+        (Matrix.of fun _ j => Sum.elim (fun _ => (1 : K)) (fun _ => 0) j)
+      ext i j
+      rcases i with i | i <;> rcases j with j | j <;> simp only [Matrix.mul_apply, Matrix.of_apply] <;>
+        simp [Nm, hS0, hc]
+    · apply rank_one_entry _ (Sum.inr u) (Sum.inl ())
+      simp [Nm]
+      exact hu
+  · simp only [not_exists, not_not] at hr
+    have hS0 : S = 0 := by rw [hS]; simp [hr]
+    obtain ⟨v, hv⟩ := hc
+    apply le_antisymm
+    · apply rank_le_fin 1 _
+        (Matrix.of fun i _ => Sum.elim (fun _ => (1 : K)) (fun _ => 0) i)
+        (Matrix.of fun _ j => Sum.elim (fun _ => (0 : K)) (fun v => -c v) j)
+      ext i j
+      rcases i with i | i <;> rcases j with j | j <;> simp only [Matrix.mul_apply, Matrix.of_apply] <;>
+        simp [Nm, hS0, hr]
+    · apply rank_one_entry _ (Sum.inl ()) (Sum.inr v)
+      simp [Nm]
+      exact hv
+  · simp only [not_exists, not_not] at hr hc
+    have hS0 : S = 0 := by rw [hS]; simp [hr]
+    have : Nm p q r c S = 0 := by
+      ext i j
+      rcases i with i | i <;> rcases j with j | j <;> simp [Nm, hS0, hr, hc]
+    rw [this, rank_zero]
 
-theorem MM_eq (x : Fin p → Fin 3) (y : Fin q → Fin 3) : MM A x y = N0 A x y + f1 A x * 1 + 1 * f2 A y := by
-  have e1 : f1 A x = ∑ u, ∑ v, A u v * (1 - col (x u) * col (x u)) := by
-    unfold f1
-    exact Finset.sum_congr rfl fun u _ => by rw [Finset.sum_mul]
-  have e2 : f2 A y = ∑ u, ∑ v, A u v * (-(col (y v) * col (y v))) := by
-    unfold f2
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [← Finset.sum_mul]; ring
-  rw [e1, e2, mul_one, one_mul]
-  simp only [MM, N0, Matrix.of_apply, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-  unfold eqI; ring
+theorem eq_c3 (h3 : (3 : K) = 0) (a b : Fin 3) :
+    (1 : K) - (c3 a - c3 b) * (c3 a - c3 b) = if a = b then (1 : K) else 0 := by
+  fin_cases a <;> fin_cases b <;> simp [c3] <;>
+    first
+    | (linear_combination h3)
+    | (linear_combination (-1 : K) * h3)
+    | ring
 
-theorem N0_left (h3 : (3 : K) = 0) (u : Fin p) (y : Fin q → Fin 3) :
-    N0 A (pt u 1) y + N0 A (pt u 2) y + N0 A (fun _ => 0) y = 0 := by
-  simp only [N0, Matrix.of_apply, ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun v _ => ?_
-  linear_combination (2 * A i v * col (y v)) * sum3 h3 u i
-
-theorem N0_right (h3 : (3 : K) = 0) (v : Fin q) (x : Fin p → Fin 3) :
-    N0 A x (pt v 1) + N0 A x (pt v 2) + N0 A x (fun _ => 0) = 0 := by
-  simp only [N0, Matrix.of_apply, ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun u _ => Finset.sum_eq_zero fun i _ => ?_
-  linear_combination (2 * A u i * col (x u)) * sum3 h3 v i
-
-theorem N0_zl (y : Fin q → Fin 3) : N0 A (fun _ => 0) y = 0 := by simp [N0, col]
-theorem N0_zr (x : Fin p → Fin 3) : N0 A x (fun _ => 0) = 0 := by simp [N0, col]
-
-theorem f1_mu (h3 : (3 : K) = 0) (u : Fin p) :
-    f1 A (pt u 1) + f1 A (pt u 2) + f1 A (fun _ => 0) = ∑ v, A u v := by
-  simp only [f1, ← Finset.sum_add_distrib]
-  have : ∀ i : Fin p, (∑ v, A i v) * (1 - col (pt u 1 i) * col (pt u 1 i))
-      + (∑ v, A i v) * (1 - col (pt u 2 i) * col (pt u 2 i)) + (∑ v, A i v) * (1 - col (0 : Fin 3) * col (0 : Fin 3))
-      = if i = u then ∑ v, A i v else 0 := by
-    intro i
-    have h := sq3 (K := K) u i
-    by_cases hi : i = u
-    · rw [ite_eq_left hi] at h ⊢
-      linear_combination (-(∑ v, A i v)) * h - (∑ v, A i v) * h3
-    · rw [ite_eq_right hi] at h ⊢
-      linear_combination (-(∑ v, A i v)) * h + (∑ v, A i v) * h3
-  rw [Finset.sum_congr rfl fun i _ => this i]
-  simp
-
-theorem f2_mu (h3 : (3 : K) = 0) (v : Fin q) :
-    f2 A (pt v 1) + f2 A (pt v 2) + f2 A (fun _ => 0) = ∑ u, A u v := by
-  simp only [f2, ← neg_add, ← Finset.sum_add_distrib]
-  have : ∀ i : Fin q, (∑ u, A u i) * (col (pt v 1 i) * col (pt v 1 i))
-      + (∑ u, A u i) * (col (pt v 2 i) * col (pt v 2 i)) + (∑ u, A u i) * (col (0 : Fin 3) * col (0 : Fin 3))
-      = if i = v then -(∑ u, A u i) else 0 := by
-    intro i
-    have h := sq3 (K := K) v i
-    by_cases hi : i = v
-    · rw [ite_eq_left hi] at h ⊢
-      linear_combination (∑ u, A u i) * h + 2 * (∑ u, A u i) * h3
-    · rw [ite_eq_right hi] at h ⊢
-      linear_combination (∑ u, A u i) * h
-  rw [Finset.sum_congr rfl fun i _ => this i]
-  simp
-
-theorem rank_N0 (h3 : (3 : K) = 0) : (N0 A).rank = A.rank := by
-  apply le_antisymm
-  · have : N0 A = (Matrix.of fun (x : Fin p → Fin 3) (u : Fin p) => (2 * col (x u) : K)) * A *
-        (Matrix.of fun (v : Fin q) (y : Fin q → Fin 3) => (col (y v) : K)) := by
-      ext x y
-      simp only [N0, Matrix.mul_apply, Matrix.of_apply, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun u _ => by ring
-    rw [this]
-    exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
-  · have : A = (N0 A).submatrix (fun u => pt u 2) (fun v => pt v 1) := by
-      ext u v
-      simp only [Matrix.submatrix_apply, N0, Matrix.of_apply]
-      rw [Finset.sum_eq_single u, Finset.sum_eq_single v]
-      · simp [pt, col]; linear_combination (-(A u v)) * h3
-      · intro b _ hb; simp [pt, col, hb]
-      · simp
-      · intro b _ hb; simp [pt, col, hb]
-      · simp
-    calc A.rank = ((N0 A).submatrix (fun u => pt u 2) (fun v => pt v 1)).rank := by rw [← this]
-      _ ≤ _ := Matrix.rank_submatrix_le _ _ _
-
-theorem f1_zero (hr : ∀ u, ∑ v, A u v = 0) (x : Fin p → Fin 3) : f1 A x = 0 := by simp [f1, hr]
-theorem f2_zero (hc : ∀ v, ∑ u, A u v = 0) (y : Fin q → Fin 3) : f2 A y = 0 := by simp [f2, hc]
-theorem f2_z0 : f2 A (fun _ => 0) = 0 := by simp [f2, col]
-
-theorem case00 (h3 : (3 : K) = 0) (hr : ∀ u, ∑ v, A u v = 0) (hc : ∀ v, ∑ u, A u v = 0) :
-    (MM A).rank = A.rank := by
-  have : MM A = N0 A := by ext x y; rw [MM_eq, f1_zero A hr, f2_zero A hc]; ring
-  rw [this, rank_N0 A h3]
-
-def N1 : Matrix (Fin p → Fin 3) (Fin q → Fin 3) K := Matrix.of fun x y => N0 A x y + f1 A x * 1
-
-theorem rank_N1 (h3 : (3 : K) = 0) (u : Fin p) (hu : ∑ v, A u v ≠ 0) : (N1 A).rank = A.rank + 1 := by
-  rw [← rank_N0 A h3]
-  refine step (N0 A) (N1 A) (f1 A) (mu u (∑ v, A u v)) (fun _ => 1) ev0 (fun x y => rfl) ?_ ?_ ?_ ?_
-  · rw [dotProduct, sum_mu, f1_mu A h3, div_self hu]
-  · intro y; rw [sum_mu _ _ (fun x => N0 A x y), N0_left A h3, zero_div]
-  · simp [dotProduct, ev0]
-  · intro x
-    simp only [mul_comm (N0 A x _)]
-    rw [sum_ev0 (fun y => N0 A x y), N0_zr]
-
-theorem case10 (h3 : (3 : K) = 0) (hr : ∃ u, ∑ v, A u v ≠ 0) (hc : ∀ v, ∑ u, A u v = 0) :
-    (MM A).rank = A.rank + 1 := by
-  obtain ⟨u, hu⟩ := hr
-  have : MM A = N1 A := by ext x y; rw [MM_eq, f2_zero A hc, N1, Matrix.of_apply]; ring
-  rw [this, rank_N1 A h3 u hu]
-
-theorem case01 (h3 : (3 : K) = 0) (hr : ∀ u, ∑ v, A u v = 0) (hc : ∃ v, ∑ u, A u v ≠ 0) :
-    (MM A).rank = A.rank + 1 := by
-  obtain ⟨v, hv⟩ := hc
-  rw [← rank_N0 A h3]
-  refine step (N0 A) (MM A) (fun _ => 1) ev0 (f2 A) (mu v (∑ u, A u v)) ?_ ?_ ?_ ?_ ?_
-  · intro x y; rw [MM_eq, f1_zero A hr]; ring
-  · simp [dotProduct, ev0]
-  · intro y; rw [sum_ev0 (fun x => N0 A x y), N0_zl]
-  · rw [dotProduct_comm, dotProduct, sum_mu, f2_mu A h3, div_self hv]
-  · intro x
-    simp only [mul_comm (N0 A x _)]
-    rw [sum_mu _ _ (fun y => N0 A x y), N0_right A h3, zero_div]
-
-theorem case11 (h3 : (3 : K) = 0) (hr : ∃ u, ∑ v, A u v ≠ 0) (hc : ∃ v, ∑ u, A u v ≠ 0) :
-    (MM A).rank = A.rank + 2 := by
-  obtain ⟨u, hu⟩ := hr
-  obtain ⟨v, hv⟩ := hc
-  have e : A.rank + 2 = (N1 A).rank + 1 := by rw [rank_N1 A h3 u hu]
-  rw [e]
-  have hone : (∑ x : Fin p → Fin 3, mu u (∑ v, A u v) x * 1) = 0 := by
-    rw [sum_mu _ _ (fun _ => (1 : K))]
-    have : (1 : K) + 1 + 1 = 0 := by linear_combination h3
-    rw [this, zero_div]
-  have hone' : (∑ y : Fin q → Fin 3, mu v (∑ u, A u v) y * 1) = 0 := by
-    rw [sum_mu _ _ (fun _ => (1 : K))]
-    have : (1 : K) + 1 + 1 = 0 := by linear_combination h3
-    rw [this, zero_div]
-  have hf1 : (∑ x : Fin p → Fin 3, mu u (∑ v, A u v) x * f1 A x) = 1 := by
-    rw [sum_mu, f1_mu A h3, div_self hu]
-  have hn : ∀ y, (∑ x : Fin p → Fin 3, mu u (∑ v, A u v) x * N0 A x y) = 0 := by
-    intro y; rw [sum_mu _ _ (fun x => N0 A x y), N0_left A h3, zero_div]
-  refine step (N1 A) (MM A) (fun _ => 1)
-    (fun x => ev0 x - f1 A (fun _ => 0) * mu u (∑ v, A u v) x) (f2 A) (mu v (∑ u, A u v)) ?_ ?_ ?_ ?_ ?_
-  · intro x y; rw [MM_eq, N1, Matrix.of_apply]
-  · simp only [dotProduct, sub_mul, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum]
-    rw [hone, sum_ev0 (fun _ => (1 : K)), mul_zero, sub_zero]
-  · intro y
-    simp only [N1, Matrix.of_apply, mul_one, mul_add, sub_mul, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum]
-    rw [hn, hf1, sum_ev0 (fun x => N0 A x y), sum_ev0 (f1 A), N0_zl]
-    ring
-  · rw [dotProduct_comm, dotProduct, sum_mu, f2_mu A h3, div_self hv]
-  · intro x
-    have hr0 : (∑ y : Fin q → Fin 3, N0 A x y * mu v (∑ u, A u v) y) = 0 := by
-      simp only [mul_comm (N0 A x _)]
-      rw [sum_mu _ _ (fun y => N0 A x y), N0_right A h3, zero_div]
-    have hr1 : (∑ y : Fin q → Fin 3, f1 A x * 1 * mu v (∑ u, A u v) y) = 0 := by
-      rw [← Finset.mul_sum]
-      simp only [mul_one] at hone'
-      rw [hone', mul_zero]
-    simp only [N1, Matrix.of_apply, add_mul, Finset.sum_add_distrib]
-    rw [hr0, hr1, add_zero]
-
-theorem sub_le {kL kR : ℕ} (sL : Fin kL → Fin p → Fin 3) (sR : Fin kR → Fin q → Fin 3) :
-    (Matrix.of fun (i : Fin kL) (j : Fin kR) => MM A (sL i) (sR j)).rank ≤ (MM A).rank :=
-  Matrix.rank_submatrix_le (MM A) sL sR
-
-theorem part1 (h3 : (3 : K) = 0) (a b : Fin 3) :
-    eqI (col a : K) (col b) = if a = b then 1 else 0 := by
-  fin_cases a <;> fin_cases b <;> simp [eqI, col] <;>
-    first | ring1 | linear_combination (-1 : K) * h3
-
-end
+theorem M_fact (h3 : (3 : K) = 0) (p q : ℕ) (A : Matrix (Fin p) (Fin q) K) :
+    (Matrix.of fun (x : Fin p → Fin 3) (y : Fin q → Fin 3) =>
+        ∑ u : Fin p, ∑ v : Fin q, A u v * ((1 : K) - (c3 (x u) - c3 (y v)) * (c3 (x u) - c3 (y v))))
+      = Fm p (1 : K) * fromBlocks A 0 0 (Nm p q (fun u => ∑ v, A u v) (fun v => ∑ u, A u v)
+          (∑ u, ∑ v, A u v)) * (Fm q (-1 : K))ᵀ := by
+  ext x y
+  have e : ∀ a b : K, (1 : K) - (a - b) * (a - b) = 1 - a ^ 2 - b ^ 2 - a * b := by
+    intro a b; linear_combination (a * b) * h3
+  simp only [e]
+  simp only [Matrix.mul_apply, Fintype.sum_sum_type, Fm, Nm, of_apply, transpose_apply,
+    fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
+    Sum.elim_inl, Sum.elim_inr,
+    Finset.univ_unique, Finset.sum_singleton]
+  simp only [Matrix.zero_apply, mul_zero, add_zero,
+    Finset.sum_const_zero, zero_add, one_mul, mul_one]
+  have swap : ∀ g : Fin q → Fin p → K, ∑ v, ∑ u, g v u = ∑ u, ∑ v, g v u :=
+    fun g => Finset.sum_comm
+  simp only [Finset.sum_mul, swap]
+  simp only [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+  simp only [Finset.mul_sum, Finset.sum_mul, swap, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
 
 end PEqualNP.Outside.L_lib_7363_aux
 
-theorem PEqualNP.Outside.L_lib_7363 : (∀ (K : Type) [Field K], (3 : K) = (0 : K) →
+open Matrix PEqualNP.Outside.L_lib_7363_aux in
+theorem PEqualNP.Outside.L_lib_7363 : ∀ (K : Type) [Field K], (3 : K) = (0 : K) →
   let col3 (c : Fin 3) : K :=
     if c = (0 : Fin 3) then (0 : K) else if c = (1 : Fin 3) then (1 : K) else (2 : K)
   let eqInd (a b : K) : K :=
@@ -299,8 +241,47 @@ theorem PEqualNP.Outside.L_lib_7363 : (∀ (K : Type) [Field K], (3 : K) = (0 : 
     (∀ (kL kR : ℕ) (sL : Fin kL → Fin p → Fin 3) (sR : Fin kR → Fin q → Fin 3),
       let Msub : Matrix (Fin kL) (Fin kR) K :=
         Matrix.of (fun (i : Fin kL) (j : Fin kR) => M (sL i) (sR j))
-      Matrix.rank Msub ≤ Matrix.rank M))) := by
-  intro K _ h3
-  exact ⟨fun a b => PEqualNP.Outside.L_lib_7363_aux.part1 h3 a b, fun p q A =>
-    ⟨PEqualNP.Outside.L_lib_7363_aux.case00 A h3, PEqualNP.Outside.L_lib_7363_aux.case10 A h3, PEqualNP.Outside.L_lib_7363_aux.case01 A h3,
-      PEqualNP.Outside.L_lib_7363_aux.case11 A h3, fun kL kR sL sR => PEqualNP.Outside.L_lib_7363_aux.sub_le A sL sR⟩⟩
+      Matrix.rank Msub ≤ Matrix.rank M)) := by
+  intro K _ h3 col3 eqInd
+  classical
+  refine ⟨fun a b => eq_c3 h3 a b, ?_⟩
+  intro p q A rowSum colSum M
+  have hMdef : M = Fm p (1 : K) * fromBlocks A 0 0 (Nm p q (fun u => ∑ v, A u v)
+      (fun v => ∑ u, A u v) (∑ u, ∑ v, A u v)) * (Fm q (-1 : K))ᵀ := M_fact h3 p q A
+  have hrk : M.rank = A.rank + ((if ∃ u, rowSum u ≠ 0 then 1 else 0) +
+      (if ∃ v, colSum v ≠ 0 then 1 else 0)) := by
+    have hBr : (fromBlocks A 0 0 (Nm p q (fun u => ∑ v, A u v)
+        (fun v => ∑ u, A u v) (∑ u, ∑ v, A u v))).rank =
+        A.rank + ((if ∃ u, rowSum u ≠ 0 then 1 else 0) +
+        (if ∃ v, colSum v ≠ 0 then 1 else 0)) := by
+      rw [rank_fromBlocks_diag, rankN]
+      · rfl
+      · exact Finset.sum_comm
+    rw [← hBr]
+    apply le_antisymm
+    · rw [hMdef]
+      exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
+    · have : fromBlocks A 0 0 (Nm p q (fun u => ∑ v, A u v)
+          (fun v => ∑ u, A u v) (∑ u, ∑ v, A u v)) =
+          Lm p (1 : K) * M * (Lm q (-1 : K))ᵀ := by
+        rw [hMdef, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.transpose_mul,
+          LF h3 q (-1) (by ring), ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+          LF h3 p 1 (by ring)]
+        simp
+      rw [this]
+      exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro h1 h2
+    rw [hrk]
+    simp_all
+  · intro h1 h2
+    rw [hrk]
+    simp_all
+  · intro h1 h2
+    rw [hrk]
+    simp_all
+  · intro h1 h2
+    rw [hrk]
+    simp_all
+  · intro kL kR sL sR Msub
+    exact rank_submatrix_le M sL sR
