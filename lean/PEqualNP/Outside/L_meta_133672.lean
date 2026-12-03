@@ -1,33 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_133672
-
 open PEqualNP.CircuitLowerBounds
 
-def witness : Circuit :=
-  ⟨[⟨GateOp.or, [0, 2]⟩,
-    ⟨GateOp.or, [1, 2]⟩,
-    ⟨GateOp.or, [10, 9]⟩,
-    ⟨GateOp.or, [11, 6]⟩,
-    ⟨GateOp.or, [3, 6]⟩,
-    ⟨GateOp.or, [7, 4]⟩,
-    ⟨GateOp.or, [14, 15]⟩,
-    ⟨GateOp.or, [8, 15]⟩,
-    ⟨GateOp.and, [13, 17]⟩,
-    ⟨GateOp.or, [5, 18]⟩,
-    ⟨GateOp.and, [12, 16]⟩,
-    ⟨GateOp.or, [19, 20]⟩], 21⟩
+namespace PEqualNP.Outside.L_meta_133672_aux
 
-end PEqualNP.Outside.L_meta_133672
+def circ : Circuit :=
+  ⟨[⟨.or, [1, 3]⟩, ⟨.or, [8, 10]⟩, ⟨.or, [7, 8]⟩, ⟨.not, [9]⟩, ⟨.or, [3, 4]⟩, ⟨.and, [12, 14]⟩, ⟨.or, [0, 6]⟩, ⟨.and, [11, 16]⟩, ⟨.or, [13, 14]⟩, ⟨.or, [15, 17]⟩, ⟨.not, [19]⟩, ⟨.and, [18, 20]⟩], 21⟩
 
-open PEqualNP.Outside.L_meta_133672 in
+end PEqualNP.Outside.L_meta_133672_aux
+
 theorem PEqualNP.Outside.L_meta_133672 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.FanInTwo C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 12 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 20495783 (5 * i.val + j.val)) C := by
-  refine ⟨witness, ?_, ?_, by decide, ?_⟩
-  · simp [PEqualNP.MetaComplexity.FanInTwo, witness]
-  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack
-    decide +kernel
-  · decide +kernel
+  refine ⟨PEqualNP.Outside.L_meta_133672_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_133672_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
