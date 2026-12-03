@@ -1,23 +1,22 @@
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_meta_133644
 open PEqualNP.CircuitLowerBounds
 
-def witness : Circuit := ⟨[⟨.or, [3, 6]⟩, ⟨.or, [2, 9]⟩, ⟨.or, [4, 7]⟩, ⟨.and, [12, 11]⟩, ⟨.or, [13, 5]⟩, ⟨.or, [11, 4]⟩, ⟨.not, [15]⟩, ⟨.and, [16, 10]⟩, ⟨.or, [17, 14]⟩], 18⟩
+namespace PEqualNP.Outside.L_meta_133644_aux
 
-theorem readsBack : PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 witness := by
-  have h : ∀ j : Fin 9, ∀ i ∈ (PEqualNP.MetaComplexity.NestedCover.gateAt witness j.val).inputs, i < 10 + j.val := by decide +kernel
-  intro j hj
-  exact h ⟨j, hj⟩
+def circ : Circuit :=
+  ⟨[⟨.or, [3, 6]⟩, ⟨.or, [2, 9]⟩, ⟨.or, [4, 7]⟩, ⟨.or, [4, 11]⟩, ⟨.and, [11, 12]⟩, ⟨.not, [13]⟩, ⟨.and, [10, 15]⟩, ⟨.or, [14, 16]⟩, ⟨.or, [5, 17]⟩], 18⟩
 
-end PEqualNP.Outside.L_meta_133644
+end PEqualNP.Outside.L_meta_133644_aux
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 0 in
 theorem PEqualNP.Outside.L_meta_133644 : ∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.FanInTwo C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 9 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 18322531 (5 * i.val + j.val)) C :=
-  ⟨PEqualNP.Outside.L_meta_133644.witness, by simp [PEqualNP.MetaComplexity.FanInTwo, PEqualNP.Outside.L_meta_133644.witness],
-    PEqualNP.Outside.L_meta_133644.readsBack, by decide, by decide +kernel⟩
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 18322531 (5 * i.val + j.val)) C := by
+  refine ⟨PEqualNP.Outside.L_meta_133644_aux.circ, ?_, ?_, by decide, by decide⟩
+  · intro g hg
+    simp only [PEqualNP.Outside.L_meta_133644_aux.circ, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp
+  · unfold PEqualNP.MetaComplexity.NestedCover.ReadsBack; decide
