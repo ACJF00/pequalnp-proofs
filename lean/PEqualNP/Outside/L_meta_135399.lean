@@ -1,91 +1,216 @@
+import Mathlib
 import PEqualNP.Defs
-import PEqualNP.Library.Helpers.MarkedInversionRank
-import PEqualNP.MetaComplexity.Helpers.PermInputs
 
-namespace PEqualNP.Outside.L_meta_135399
+namespace PEqualNP.Outside.L_meta_135399_aux
 
-open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
-open PEqualNP.MetaComplexity.Helpers.PermInputs (relabel relGate wmap rel_fold rel_init)
+-- Circuit grade argument ported from merged lean/PEqualNP/Outside/L_lib_1266.lean (inputs without constants).
+open PEqualNP.CircuitLowerBounds
+open PEqualNP.MetaComplexity (FanInTwo)
+open PEqualNP.NotBracket (notCount)
 
-def emb6 : Fin 6 → Fin 8 := fun i => ⟨i.val, by omega⟩
+private abbrev Allowed (g : Gate) : Prop :=
+  g.op = .and ∨ g.op = .or ∨ g.op = .not
 
-def addConst (x : Fin 6 → Bool) : Fin 8 → Bool :=
-  fun i => if h : i.val < 6 then x ⟨i.val, h⟩ else decide (i.val = 7)
+private def bitOrder (x y : List Bool) : Prop :=
+  x.length = y.length ∧ ∀ i, x.getD i false ≤ y.getD i false
 
-theorem addConst_comp (x : Fin 6 → Bool) : addConst x ∘ emb6 = x := by
-  funext i
-  simp [addConst, emb6, i.isLt]
+private theorem bool_order (a b : Bool) : a ≤ b ↔ (a = true → b = true) := by
+  cases a <;> cases b <;> decide
 
-theorem fan_rel (C : Circuit) (hC : FanInTwo C) : FanInTwo (relabel 6 8 emb6 C) := by
-  intro g hg
-  obtain ⟨g0, hg0, rfl⟩ := List.mem_map.1 hg
-  exact ⟨(hC g0 hg0).1, by simpa [relGate] using (hC g0 hg0).2⟩
+private theorem bool_digit (b : Bool) : b.toNat ≤ 1 := by cases b <;> decide
 
-theorem not_rel (C : Circuit) :
-    PEqualNP.NotBracket.notCount (relabel 6 8 emb6 C) = PEqualNP.NotBracket.notCount C := by
-  unfold PEqualNP.NotBracket.notCount relabel
-  rw [List.filter_map, List.length_map]
-  rfl
+private theorem digit_order {a b : Bool} (ab : a ≤ b) : a.toNat ≤ b.toNat := by
+  cases a <;> cases b <;> simp_all [bool_order]
 
-theorem transfer (C : Circuit) (x : Fin 6 → Bool)
-    (hy : List.ofFn (addConst x) = List.ofFn x ++ [false, true]) :
-    ((relabel 6 8 emb6 C).wires (List.ofFn x ++ [false, true])).getD (wmap 6 8 emb6 C.output) false =
-      C.eval (List.ofFn x) := by
-  have h := (rel_fold 6 8 emb6 C.gates _ _ (rel_init 6 8 emb6 (addConst x))).2.2 C.output
-  rw [addConst_comp, hy] at h
-  exact h
+private theorem digit_inj {a b : Bool} (eq : a.toNat = b.toNat) : a = b := by
+  cases a <;> cases b <;> simp_all
 
-def pt0 : Fin 6 → Bool := fun i => Nat.testBit 1 i.val
-def pt1 : Fin 6 → Bool := fun i => Nat.testBit 3 i.val
-def pt2 : Fin 6 → Bool := fun i => Nat.testBit 27 i.val
-def pt3 : Fin 6 → Bool := fun i => Nat.testBit 31 i.val
+private theorem order_append {x y : List Bool} (ordered : bitOrder x y) {a b : Bool} (ab : a ≤ b) :
+    bitOrder (x ++ [a]) (y ++ [b]) := by
+  refine ⟨by simp [ordered.1],?_⟩
+  intro i
+  rcases lt_trichotomy i x.length with lt | eq | gt
+  · have ly : i < y.length := ordered.1 ▸ lt
+    simpa only [List.getD_eq_getElem?_getD,List.getElem?_append_left lt,
+      List.getElem?_append_left ly] using ordered.2 i
+  · subst i
+    simpa [List.getD_eq_getElem?_getD,ordered.1] using ab
+  · have noneX : (x ++ [a]).length ≤ i := by simp; omega
+    have noneY : (y ++ [b]).length ≤ i := by simp [← ordered.1]; omega
+    simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none noneX,List.getElem?_eq_none noneY]
 
-theorem le01 : pt0 ≤ pt1 := by intro i; fin_cases i <;> decide
-theorem le12 : pt1 ≤ pt2 := by intro i; fin_cases i <;> decide
-theorem le23 : pt2 ≤ pt3 := by intro i; fin_cases i <;> decide
+private def incoming (g : Gate) (w : List Bool) : List Bool :=
+  g.inputs.map (fun i => w.getD i false)
 
-theorem main (C : Circuit) (hfan : FanInTwo C)
-    (heval : ∀ x : Fin 6 → Bool, C.eval (List.ofFn x) =
-      (11854881667339452467 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) :
-    2 ≤ PEqualNP.NotBracket.notCount C := by
-  obtain ⟨h, hmono, hlt, hstep⟩ :=
-    PEqualNP.MarkedInversionRank.circuit_rank (n := 6) (relabel 6 8 emb6 C) (fan_rel C hfan)
-  have e0 : C.eval (List.ofFn pt0) = true := by rw [heval]; decide +kernel
-  have e1 : C.eval (List.ofFn pt1) = false := by rw [heval]; decide +kernel
-  have e2 : C.eval (List.ofFn pt2) = true := by rw [heval]; decide +kernel
-  have e3 : C.eval (List.ofFn pt3) = false := by rw [heval]; decide +kernel
-  have t0 := transfer C pt0 (by decide +kernel)
-  have t1 := transfer C pt1 (by decide +kernel)
-  have t2 := transfer C pt2 (by decide +kernel)
-  have t3 := transfer C pt3 (by decide +kernel)
-  have fall : ∀ x y : Fin 6 → Bool, x ≤ y →
-      ((relabel 6 8 emb6 C).wires (List.ofFn x ++ [false, true])).getD (wmap 6 8 emb6 C.output) false = true →
-      ((relabel 6 8 emb6 C).wires (List.ofFn y ++ [false, true])).getD (wmap 6 8 emb6 C.output) false = false →
-      h x < h y := by
-    intro x y hxy tx ty
-    rcases (hmono hxy).lt_or_eq with hl | he
-    · exact hl
-    · have hy := hstep x y hxy he _ tx
-      rw [ty] at hy
-      exact absurd hy (by decide)
-  have a01 := fall pt0 pt1 le01 (t0.trans e0) (t1.trans e1)
-  have a12 : h pt1 ≤ h pt2 := hmono le12
-  have a23 := fall pt2 pt3 le23 (t2.trans e2) (t3.trans e3)
-  have b3 := hlt pt3
-  rw [not_rel] at b3
-  by_contra hc
-  have hc' : PEqualNP.NotBracket.notCount C ≤ 1 := by omega
-  have hp : 2 ^ PEqualNP.NotBracket.notCount C ≤ 2 := by
-    calc 2 ^ PEqualNP.NotBracket.notCount C ≤ 2 ^ 1 := Nat.pow_le_pow_right (by norm_num) hc'
-      _ = 2 := by norm_num
-  generalize 2 ^ PEqualNP.NotBracket.notCount C = P at b3 hp
+private def outputBit (g : Gate) (w : List Bool) : Bool := g.op.eval (incoming g w)
+
+private def firstBit (g : Gate) (w : List Bool) : Bool := (incoming g w).headD false
+
+private theorem first_order (g : Gate) {x y : List Bool} (ordered : bitOrder x y) :
+    firstBit g x ≤ firstBit g y := by
+  unfold firstBit incoming
+  cases h : g.inputs with
+  | nil => simp
+  | cons i rest => exact ordered.2 i
+
+private theorem and_order {g : Gate} (op : g.op = .and) {x y : List Bool} (ordered : bitOrder x y) :
+    outputBit g x ≤ outputBit g y := by
+  apply (bool_order _ _).mpr
+  intro on
+  simp only [outputBit,op,GateOp.eval,List.all_eq_true] at on ⊢
+  intro v hm
+  obtain ⟨i,here,rfl⟩ := List.mem_map.mp hm
+  exact (bool_order _ _).mp (ordered.2 i) (on _ (List.mem_map.mpr ⟨i,here,rfl⟩))
+
+private theorem or_order {g : Gate} (op : g.op = .or) {x y : List Bool} (ordered : bitOrder x y) :
+    outputBit g x ≤ outputBit g y := by
+  apply (bool_order _ _).mpr
+  intro on
+  simp only [outputBit,op,GateOp.eval,List.any_eq_true] at on ⊢
+  obtain ⟨v,hm,active⟩ := on
+  obtain ⟨i,here,rfl⟩ := List.mem_map.mp hm
+  exact ⟨_,List.mem_map.mpr ⟨i,here,rfl⟩,(bool_order _ _).mp (ordered.2 i) active⟩
+
+private def inverting (g : Gate) : Bool :=
+  match g.op with | .not => true | _ => false
+
+private def advance (s : List Bool × ℕ) (g : Gate) : List Bool × ℕ :=
+  (s.1 ++ [outputBit g s.1],if inverting g then 2*s.2+(firstBit g s.1).toNat else s.2)
+
+private def consistent (s t : List Bool × ℕ) : Prop :=
+  s.2 ≤ t.2 ∧ (s.2 = t.2 → bitOrder s.1 t.1)
+
+private theorem advance_consistent {s t : List Bool × ℕ} {g : Gate} (allowed : Allowed g)
+    (before : consistent s t) : consistent (advance s g) (advance t g) := by
+  by_cases strict : s.2 < t.2
+  · have increase : (advance s g).2 < (advance t g).2 := by
+      by_cases neg : inverting g = true
+      · simp only [advance,neg,ite_true]
+        have bit := bool_digit (firstBit g s.1)
+        omega
+      · simpa [advance,neg] using strict
+    exact ⟨increase.le,fun eq => (increase.ne eq).elim⟩
+  have eq : s.2 = t.2 := Nat.le_antisymm before.1 (Nat.le_of_not_gt strict)
+  have ordered := before.2 eq
+  rcases allowed with op | op | op
+  · simp only [consistent,advance,inverting,op,Bool.false_eq_true,ite_false]
+    exact ⟨before.1,fun _ => order_append ordered (and_order op ordered)⟩
+  · simp only [consistent,advance,inverting,op,Bool.false_eq_true,ite_false]
+    exact ⟨before.1,fun _ => order_append ordered (or_order op ordered)⟩
+  · simp only [consistent,advance,inverting,op,ite_true]
+    have order := digit_order (first_order g ordered)
+    refine ⟨by omega,?_⟩
+    intro next
+    have sameDigit : (firstBit g s.1).toNat = (firstBit g t.1).toNat := by omega
+    have sameBit := digit_inj sameDigit
+    apply order_append ordered
+    simp only [outputBit,op,GateOp.eval]
+    change (!firstBit g s.1) ≤ (!firstBit g t.1)
+    rw [sameBit]
+
+private def negCount (gates : List Gate) : ℕ := (gates.filter inverting).length
+
+private theorem negCount_spec (C : Circuit) : negCount C.gates = notCount C := by
+  classical
+  unfold negCount notCount
+  congr 2
+  funext g
+  cases h : g.op <;> simp [inverting,h]
+
+private theorem run_consistent (gates : List Gate) (allowed : ∀ g ∈ gates, Allowed g)
+    {s t : List Bool × ℕ} (before : consistent s t) :
+    consistent (gates.foldl advance s) (gates.foldl advance t) := by
+  induction gates generalizing s t with
+  | nil => exact before
+  | cons g rest ih =>
+    exact ih (fun k hm => allowed k (List.mem_cons_of_mem _ hm))
+      (advance_consistent (allowed g (List.mem_cons_self ..)) before)
+
+private theorem run_bounded (gates : List Gate) (s : List Bool × ℕ) (d : ℕ) (bound : s.2 < 2^d) :
+    (gates.foldl advance s).2 < 2^(d+negCount gates) := by
+  induction gates generalizing s d with
+  | nil => simpa [negCount] using bound
+  | cons g rest ih =>
+    by_cases neg : inverting g = true
+    · have raises : (advance s g).2 < 2^(d+1) := by
+        simp only [advance,neg,ite_true,Nat.pow_succ]
+        have digit := bool_digit (firstBit g s.1)
+        omega
+      have next := ih (advance s g) (d+1) raises
+      simpa [negCount,neg,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using next
+    · have same : (advance s g).2 < 2^d := by simpa [advance,neg] using bound
+      simpa [negCount,neg] using ih (advance s g) d same
+
+private theorem run_wires (gates : List Gate) (s : List Bool × ℕ) :
+    (gates.foldl advance s).1 =
+      gates.foldl (fun w g => w ++ [outputBit g w]) s.1 := by
+  induction gates generalizing s with
+  | nil => rfl
+  | cons g rest ih => exact ih (advance s g)
+
+private theorem inputs_order {n : ℕ} {x y : Fin n → Bool} (xy : ∀ v, x v ≤ y v) :
+    bitOrder (List.ofFn x) (List.ofFn y) := by
+  refine ⟨by simp,?_⟩
+  intro i
+  by_cases inside : i < n
+  · simpa [List.getD_eq_getElem?_getD,List.getElem?_ofFn,inside] using xy ⟨i,inside⟩
+  · simp [List.getD_eq_getElem?_getD,List.getElem?_ofFn,inside]
+
+def grade {n : ℕ} (C : Circuit) (x : Fin n → Bool) : ℕ :=
+  (C.gates.foldl advance (List.ofFn x,0)).2
+
+theorem grade_bound {n : ℕ} (C : Circuit) (x : Fin n → Bool) : grade C x < 2^(notCount C) := by
+  simpa [grade,negCount_spec] using
+    run_bounded C.gates (List.ofFn x,0) 0 (by change 0 < 1; decide)
+
+theorem grade_order {n : ℕ} {C : Circuit} (basis : FanInTwo C) {x y : Fin n → Bool}
+    (xy : ∀ v, x v ≤ y v) :
+    grade C x ≤ grade C y ∧ (grade C x = grade C y → ∀ i,
+      (C.wires (List.ofFn x)).getD i false ≤ (C.wires (List.ofFn y)).getD i false) := by
+  have allowed (g) (mem : g ∈ C.gates) : Allowed g := by
+    simpa [Allowed] using (basis g mem).1
+  have initial : consistent (List.ofFn x,0) (List.ofFn y,0) :=
+    ⟨le_rfl,fun _ => inputs_order xy⟩
+  have result := run_consistent C.gates allowed initial
+  refine ⟨result.1,?_⟩
+  intro eq
+  have order := (result.2 eq).2
+  rw [run_wires,run_wires] at order
+  exact order
+
+theorem grade_fall {n : ℕ} {C : Circuit} (basis : FanInTwo C) {x y : Fin n → Bool}
+    (xy : ∀ v, x v ≤ y v) (before : C.eval (List.ofFn x) = true)
+    (after : C.eval (List.ofFn y) = false) : grade C x < grade C y := by
+  obtain ⟨order,read⟩ := grade_order basis xy
+  refine lt_of_le_of_ne order ?_
+  intro eq
+  have impossible := read eq C.output
+  unfold Circuit.eval at before after
+  rw [before,after] at impossible
+  exact (by decide : ¬ (true ≤ false)) impossible
+
+theorem two_falls {n : ℕ} (C : Circuit) (basis : FanInTwo C) {a b c d : Fin n → Bool}
+    (ab : ∀ v, a v ≤ b v) (bc : ∀ v, b v ≤ c v) (cd : ∀ v, c v ≤ d v)
+    (ha : C.eval (List.ofFn a) = true) (hb : C.eval (List.ofFn b) = false)
+    (hc : C.eval (List.ofFn c) = true) (hd : C.eval (List.ofFn d) = false) :
+    2 ≤ notCount C := by
+  have h1 := grade_fall basis ab ha hb
+  have h2 := (grade_order basis bc).1
+  have h3 := grade_fall basis cd hc hd
+  have h4 := grade_bound C d
+  by_contra hlt
+  have hle : 2^(notCount C) ≤ 2^1 := Nat.pow_le_pow_right (by norm_num) (by omega)
   omega
 
-end PEqualNP.Outside.L_meta_135399
+end PEqualNP.Outside.L_meta_135399_aux
 
-theorem PEqualNP.Outside.L_meta_135399 : (∀ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_135399 : ∀ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.FanInTwo C →
   (∀ x : Fin 6 → Bool, C.eval (List.ofFn x) =
     (11854881667339452467 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) →
-  2 ≤ PEqualNP.NotBracket.notCount C) :=
-  fun C hfan heval => PEqualNP.Outside.L_meta_135399.main C hfan heval
+  2 ≤ PEqualNP.NotBracket.notCount C := by
+  intro C hfan hC
+  exact PEqualNP.Outside.L_meta_135399_aux.two_falls C hfan (a := ![false, false, false, false, false, false]) (b := ![false, true, false, false, false, false]) (c := ![false, true, false, false, true, false]) (d := ![false, true, true, false, true, false])
+    (by decide) (by decide) (by decide)
+    ((hC _).trans (by decide)) ((hC _).trans (by decide)) ((hC _).trans (by decide))
+    ((hC _).trans (by decide))
