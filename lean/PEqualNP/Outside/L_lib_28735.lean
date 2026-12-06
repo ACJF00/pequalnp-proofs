@@ -1,236 +1,57 @@
 import Mathlib.Data.Finset.Card
-import Mathlib.Data.List.Basic
+import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_lib_28735
+namespace PEqualNP.Outside.L_lib_28735_aux
 
-abbrev Graph := List (List ℕ)
-abbrev Arc := ℕ × ℕ
-abbrev Witness := List Arc × List ℕ × List ℕ
-abbrev Branch := List Arc × ℕ
+theorem key (M : List (List ℕ)) (g h : ℕ → ℕ) (S T : List ℕ)
+    (hs : 1 ∈ S) (ht : 4 ∈ T) (hS : ∀ v ∈ S, g v ∈ S) (hT : ∀ v ∈ T, h v ∈ T)
+    (hgM : ∀ v ∈ S, g v ∈ M.getD v []) (hhM : ∀ v ∈ T, h v ∈ M.getD v [])
+    (hd : ∀ v ∈ S, v ∉ T) :
+    ∃ p q : ℕ → ℕ, p 0 = 1 ∧ q 0 = 4 ∧
+      (∀ i : ℕ, (p (i + 1) ∈ M.getD (p i) [] ∧ q (i + 1) ∈ M.getD (q i) [])) ∧
+      (∀ i j : ℕ, p i ≠ q j) := by
+  have hp : ∀ i, g^[i] 1 ∈ S := by
+    intro i
+    induction i with
+    | zero => exact hs
+    | succ n ih => rw [Function.iterate_succ_apply']; exact hS _ ih
+  have hq : ∀ i, h^[i] 4 ∈ T := by
+    intro i
+    induction i with
+    | zero => exact ht
+    | succ n ih => rw [Function.iterate_succ_apply']; exact hT _ ih
+  refine ⟨fun i => g^[i] 1, fun i => h^[i] 4, rfl, rfl, fun i => ?_, fun i j => ?_⟩
+  · simp only [Function.iterate_succ_apply']
+    exact ⟨hgM _ (hp i), hhM _ (hq i)⟩
+  · intro e
+    have e' : g^[i] 1 = h^[j] 4 := e
+    have hq' := hq j
+    rw [← e'] at hq'
+    exact hd _ (hp i) hq'
 
-def base : Graph :=
-  [[1, 7], [2, 8], [3, 9], [4, 5], [5, 6], [0, 6], [0, 1], [1, 2], [2, 3], [3, 4]]
+theorem extra (L : List ℕ) (a b v : ℕ) (ha : a ∈ L) (hb : b ∈ L) (hc : 3 ≤ L.toFinset.card)
+    (hl : ∀ w ∈ L, w < 10 ∧ w ≠ v) : ∃ w ∈ L, w < 10 ∧ w ≠ v ∧ w ≠ a ∧ w ≠ b := by
+  by_contra hne
+  have hsub : L.toFinset ⊆ {a, b} := by
+    intro w hw
+    rw [List.mem_toFinset] at hw
+    obtain ⟨h1, h2⟩ := hl w hw
+    by_cases h3 : w = a
+    · simp [h3]
+    · have : w = b := by
+        by_contra h4
+        exact hne ⟨w, hw, h1, h2, h3, h4⟩
+      simp [this]
+  have h4 := Finset.card_le_card hsub
+  have h5 : ({a, b} : Finset ℕ).card ≤ 2 := by
+    have := Finset.card_insert_le a {b}
+    simpa using this
+  omega
 
-abbrev InGraph (M : Graph) (e : Arc) := e.2 ∈ M.getD e.1 []
-abbrev Available (M : Graph) (es : List Arc) := ∀ e ∈ es, InGraph M e
+end PEqualNP.Outside.L_lib_28735_aux
 
-abbrev TwoWalks (M : Graph) : Prop :=
-  ∃ p q : ℕ → ℕ, p 0 = 1 ∧ q 0 = 4 ∧
-    (∀ i, p (i+1) ∈ M.getD (p i) [] ∧ q (i+1) ∈ M.getD (q i) []) ∧
-    (∀ i j, p i ≠ q j)
-
-/-- Each vertex has a successor in the same list, using old arcs or the indicated extra arcs. -/
-abbrev ClosedBy (es : List Arc) (vertices : List ℕ) : Prop :=
-  ∀ x ∈ vertices, x < 10 ∧ ∃ y ∈ vertices, InGraph base (x,y) ∨ (x,y) ∈ es
-
-abbrev Valid (w : Witness) : Prop :=
-  1 ∈ w.2.1 ∧ 4 ∈ w.2.2 ∧ (∀ x ∈ w.2.1, x ∉ w.2.2) ∧
-  ClosedBy w.1 w.2.1 ∧ ClosedBy w.1 w.2.2
-
-theorem walkWithin (M : Graph) {s : ℕ} (vs : List ℕ) (start : s ∈ vs)
-    (step : ∀ x ∈ vs, ∃ y ∈ vs, InGraph M (x,y)) :
-    ∃ p : ℕ → ℕ, p 0 = s ∧ (∀ i, InGraph M (p i, p (i+1))) ∧ (∀ i, p i ∈ vs) := by
-  classical
-  let next (x : {a // a ∈ vs}) : {a // a ∈ vs} :=
-    ⟨Classical.choose (step x.val x.property), (Classical.choose_spec (step x.val x.property)).1⟩
-  let path : ℕ → {a // a ∈ vs} := Nat.rec ⟨s, start⟩ (fun _ x => next x)
-  exact ⟨fun i => (path i).val, rfl,
-    fun i => (Classical.choose_spec (step (path i).val (path i).property)).2,
-    fun i => (path i).property⟩
-
-theorem realize (M : Graph) (extendsBase : ∀ x, x < 10 → ∀ y ∈ base.getD x [], InGraph M (x,y))
-    (w : Witness) (valid : Valid w) (available : Available M w.1) : TwoWalks M := by
-  obtain ⟨hs, ht, apart, left, right⟩ := valid
-  have follow (vs : List ℕ) (h : ClosedBy w.1 vs) (x : ℕ) (hx : x ∈ vs) :
-      ∃ y ∈ vs, InGraph M (x,y) := by
-    obtain ⟨bound, y, hy, edge⟩ := h x hx
-    exact ⟨y, hy, edge.elim (extendsBase x bound y) (available (x,y))⟩
-  obtain ⟨p, hp, mp, stayP⟩ := walkWithin M _ hs (follow _ left)
-  obtain ⟨q, hq, mq, stayQ⟩ := walkWithin M _ ht (follow _ right)
-  exact ⟨p, q, hp, hq, fun i => ⟨mp i, mq i⟩,
-    fun i j he => apart (p i) (stayP i) (he ▸ stayQ j)⟩
-
-/-- All possible extra outgoing arcs from one vertex. -/
-def choices (x : ℕ) : List Arc :=
-  (((List.range 10).filter fun y => decide (y ≠ x ∧ y ∉ base.getD x [])).map fun y => (x,y))
-
-theorem baseDegree : ∀ x ∈ List.range 10, (base.getD x []).toFinset.card = 2 := by decide
-
-theorem hasChoice (M : Graph) (x : ℕ) (hx : x < 10)
-    (targets : ∀ y ∈ M.getD x [], y < 10 ∧ y ≠ x)
-    (degree : 3 ≤ (M.getD x []).toFinset.card) : ∃ e ∈ choices x, InGraph M e := by
-  have extra : ∃ y ∈ M.getD x [], y ∉ base.getD x [] := by
-    by_contra! h
-    have sub : (M.getD x []).toFinset ⊆ (base.getD x []).toFinset := by
-      intro y hy
-      exact List.mem_toFinset.mpr (h y (List.mem_toFinset.mp hy))
-    have bound := Finset.card_le_card sub
-    rw [baseDegree x (List.mem_range.mpr hx)] at bound
-    omega
-  obtain ⟨y, hy, fresh⟩ := extra
-  obtain ⟨hy10, hyx⟩ := targets y hy
-  exact ⟨(x,y), List.mem_map.mpr ⟨y, List.mem_filter.mpr
-    ⟨List.mem_range.mpr hy10, decide_eq_true ⟨hyx, fresh⟩⟩, rfl⟩, hy⟩
-
-/-- In a branch we know the arcs in the first component and split on the vertex in the second.
-    Each choice either contains a witness or reaches a later branch. -/
-abbrev LeadsTo (ws : List Witness) (later : List Branch) (es : List Arc) : Prop :=
-  (∃ w ∈ ws, w.1 ⊆ es) ∨ (∃ b ∈ later, b.1 ⊆ es)
-
-def covers (ws : List Witness) : List Branch → Bool
-  | [] => true
-  | (es,x) :: later =>
-    decide (x < 10 ∧ ∀ e ∈ choices x, LeadsTo ws later (e :: es)) && covers ws later
-
-theorem covers_sound (M : Graph) (ws : List Witness)
-    (real : ∀ w ∈ ws, Available M w.1 → TwoWalks M)
-    (next : ∀ x, x < 10 → ∃ e ∈ choices x, InGraph M e) :
-    ∀ bs, covers ws bs = true → ∀ b ∈ bs, Available M b.1 → TwoWalks M := by
-  intro bs
-  induction bs with
-  | nil => simp
-  | cons b bs ih =>
-    obtain ⟨es,x⟩ := b
-    intro passed c hc available
-    simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at passed
-    rcases List.mem_cons.mp hc with rfl | hc
-    · obtain ⟨e, he, active⟩ := next x passed.1.1
-      have more : Available M (e :: es) := by
-        intro f hf
-        rcases List.mem_cons.mp hf with rfl | hf
-        · exact active
-        · exact available f hf
-      rcases passed.1.2 e he with ⟨w, hw, sub⟩ | ⟨b, hb, sub⟩
-      · exact real w hw (fun f hf => more f (sub hf))
-      · exact ih passed.2 b hb (fun f hf => more f (sub hf))
-    · exact ih passed.2 c hc available
-
-def witnesses : List Witness :=
-  [([(3,1)], [1, 8, 3], [4, 5, 0, 7, 2, 9]),
-   ([(3,6)], [1, 8, 3, 6], [4, 5, 0, 7, 2, 9]),
-   ([(3,8)], [1, 8, 3], [4, 5, 0, 7, 2, 9]),
-   ([(5,1)], [1, 8, 3, 5], [4, 6, 0, 7, 2, 9]),
-   ([(5,3)], [1, 8, 3, 5], [4, 6, 0, 7, 2, 9]),
-   ([(5,8)], [1, 8, 3, 5], [4, 6, 0, 7, 2, 9]),
-   ([(6,2)], [1, 8, 3, 5, 0], [4, 6, 2, 9]),
-   ([(6,4)], [1, 2, 3, 5, 0], [4, 6]),
-   ([(6,7)], [1, 8, 3, 5, 0], [4, 6, 7, 2, 9]),
-   ([(6,9)], [1, 2, 3, 5, 0], [4, 6, 9]),
-   ([(8,1)], [1, 8], [4, 5, 0, 7, 2, 3]),
-   ([(8,6)], [1, 8, 6], [4, 5, 0, 7, 2, 3]),
-   ([(0,2), (5,7)], [1, 8, 3, 5, 7], [4, 6, 0, 2, 9]),
-   ([(0,3), (9,6)], [1, 2, 9, 6], [4, 5, 0, 3]),
-   ([(0,3), (9,8)], [1, 2, 9, 8], [4, 5, 0, 3]),
-   ([(0,4), (5,7)], [1, 2, 3, 5, 7], [4, 6, 0]),
-   ([(0,5), (9,6)], [1, 2, 9, 6], [4, 5, 0]),
-   ([(0,5), (9,8)], [1, 2, 9, 8], [4, 5, 0]),
-   ([(0,6), (5,7)], [1, 2, 3, 5, 7], [4, 6, 0]),
-   ([(0,8), (9,6)], [1, 2, 9, 6], [4, 5, 0, 8, 3]),
-   ([(0,9), (5,7)], [1, 2, 3, 5, 7], [4, 6, 0, 9]),
-   ([(2,0), (6,3)], [1, 2, 0], [4, 6, 3]),
-   ([(2,0), (6,8)], [1, 2, 0], [4, 6, 8, 3]),
-   ([(2,1), (6,3)], [1, 2], [4, 6, 3]),
-   ([(2,1), (6,8)], [1, 2], [4, 6, 8, 3]),
-   ([(2,4), (3,9)], [1, 8, 3, 9], [4, 5, 0, 7, 2]),
-   ([(2,4), (5,9)], [1, 8, 3, 5, 9], [4, 6, 0, 7, 2]),
-   ([(2,5), (6,3)], [1, 2, 5, 0], [4, 6, 3]),
-   ([(2,5), (6,8)], [1, 2, 5, 0], [4, 6, 8, 3]),
-   ([(2,6), (5,9)], [1, 2, 6], [4, 5, 9]),
-   ([(2,6), (7,5)], [1, 2, 6], [4, 5, 0, 7]),
-   ([(2,7), (6,3)], [1, 2, 7], [4, 6, 3]),
-   ([(2,7), (6,8)], [1, 2, 7], [4, 6, 8, 3]),
-   ([(2,8), (5,9)], [1, 2, 8], [4, 5, 9]),
-   ([(2,8), (6,3)], [1, 2, 8], [4, 6, 3]),
-   ([(3,0), (5,2)], [1, 8, 3, 0], [4, 5, 2, 9]),
-   ([(3,0), (5,7)], [1, 8, 3, 0], [4, 5, 7, 2, 9]),
-   ([(3,0), (6,5)], [1, 2, 3, 0], [4, 5, 6]),
-   ([(3,2), (6,5)], [1, 2, 3], [4, 5, 6]),
-   ([(3,2), (7,5)], [1, 2, 3], [4, 5, 0, 7]),
-   ([(3,7), (5,2)], [1, 8, 3, 7], [4, 5, 2, 9]),
-   ([(3,7), (6,5)], [1, 2, 3, 7], [4, 5, 6]),
-   ([(3,9), (6,5)], [1, 2, 3, 9], [4, 5, 6]),
-   ([(5,2), (7,0)], [1, 2, 3, 5], [4, 6, 0, 7]),
-   ([(5,2), (7,4)], [1, 2, 3, 5], [4, 6, 0, 7]),
-   ([(5,2), (7,6)], [1, 2, 3, 5], [4, 6, 0, 7]),
-   ([(5,2), (7,9)], [1, 2, 3, 5], [4, 6, 0, 7, 9]),
-   ([(5,2), (8,0)], [1, 8, 0], [4, 5, 2, 3]),
-   ([(5,2), (8,7)], [1, 8, 7], [4, 5, 2, 3]),
-   ([(5,4), (9,6)], [1, 2, 9, 6], [4, 5]),
-   ([(5,4), (9,8)], [1, 2, 9, 8], [4, 5]),
-   ([(5,7), (8,0)], [1, 8, 0], [4, 5, 7, 2, 3]),
-   ([(6,3), (9,0)], [1, 2, 9, 0], [4, 6, 3]),
-   ([(6,3), (9,1)], [1, 2, 9], [4, 6, 3]),
-   ([(6,3), (9,2)], [1, 2, 9], [4, 6, 3]),
-   ([(6,3), (9,5)], [1, 2, 9, 5, 0], [4, 6, 3]),
-   ([(6,3), (9,7)], [1, 2, 9, 7], [4, 6, 3]),
-   ([(6,3), (9,8)], [1, 2, 9, 8], [4, 6, 3]),
-   ([(6,8), (8,4)], [1, 2, 3, 5, 0], [4, 6, 8]),
-   ([(6,8), (8,9)], [1, 2, 3, 5, 0], [4, 6, 8, 9]),
-   ([(6,8), (9,0)], [1, 2, 9, 0], [4, 6, 8, 3]),
-   ([(6,8), (9,1)], [1, 2, 9], [4, 6, 8, 3]),
-   ([(6,8), (9,2)], [1, 2, 9], [4, 6, 8, 3]),
-   ([(6,8), (9,5)], [1, 2, 9, 5, 0], [4, 6, 8, 3]),
-   ([(6,8), (9,7)], [1, 2, 9, 7], [4, 6, 8, 3]),
-   ([(7,0), (9,8)], [1, 2, 9, 8], [4, 5, 0, 7]),
-   ([(7,3), (9,6)], [1, 2, 9, 6], [4, 5, 0, 7, 3]),
-   ([(7,3), (9,8)], [1, 2, 9, 8], [4, 5, 0, 7, 3]),
-   ([(7,4), (9,8)], [1, 2, 9, 8], [4, 5, 0, 7]),
-   ([(7,5), (9,8)], [1, 2, 9, 8], [4, 5, 0, 7]),
-   ([(7,6), (9,8)], [1, 2, 9, 8], [4, 6, 0, 7]),
-   ([(7,8), (9,6)], [1, 2, 9, 6], [4, 5, 0, 7, 8, 3]),
-   ([(0,8), (3,7), (8,5)], [1, 2, 3, 7], [4, 5, 0, 8]),
-   ([(3,2), (6,8), (8,5)], [1, 2, 3], [4, 5, 6, 8]),
-   ([(3,9), (6,8), (8,5)], [1, 2, 3, 9], [4, 5, 6, 8]),
-   ([(6,8), (7,8), (8,7)], [1, 2, 3, 5, 0], [4, 6, 8, 7]),
-   ([(6,8), (7,9), (8,7)], [1, 2, 3, 5, 0], [4, 6, 8, 7, 9])]
-
-def branches : List Branch :=
-  [([], 6),
-   ([(6,3)], 9),
-   ([(9,6), (6,3)], 2),
-   ([(2,4), (9,6), (6,3)], 5),
-   ([(5,2), (2,4), (9,6), (6,3)], 7),
-   ([(7,5), (5,2), (2,4), (9,6), (6,3)], 3),
-   ([(5,7), (2,4), (9,6), (6,3)], 0),
-   ([(2,6), (9,6), (6,3)], 5),
-   ([(5,2), (2,6), (9,6), (6,3)], 7),
-   ([(5,7), (2,6), (9,6), (6,3)], 0),
-   ([(6,5)], 3),
-   ([(6,8)], 9),
-   ([(9,6), (6,8)], 5),
-   ([(5,2), (9,6), (6,8)], 8),
-   ([(8,5), (5,2), (9,6), (6,8)], 3),
-   ([(5,7), (9,6), (6,8)], 0),
-   ([(5,9), (9,6), (6,8)], 2),
-   ([(9,8), (6,8)], 7),
-   ([(7,8), (9,8), (6,8)], 8),
-   ([(8,0), (7,8), (9,8), (6,8)], 5),
-   ([(5,9), (8,0), (7,8), (9,8), (6,8)], 2),
-   ([(8,5), (7,8), (9,8), (6,8)], 3),
-   ([(3,0), (8,5), (7,8), (9,8), (6,8)], 5),
-   ([(5,9), (3,0), (8,5), (7,8), (9,8), (6,8)], 2),
-   ([(3,7), (8,5), (7,8), (9,8), (6,8)], 5),
-   ([(5,7), (3,7), (8,5), (7,8), (9,8), (6,8)], 0),
-   ([(5,9), (3,7), (8,5), (7,8), (9,8), (6,8)], 2),
-   ([(7,9), (9,8), (6,8)], 5),
-   ([(5,7), (7,9), (9,8), (6,8)], 8),
-   ([(8,5), (5,7), (7,9), (9,8), (6,8)], 3),
-   ([(3,7), (8,5), (5,7), (7,9), (9,8), (6,8)], 0),
-   ([(5,9), (7,9), (9,8), (6,8)], 2)]
-
-set_option maxRecDepth 4096 in
+open PEqualNP.Outside.L_lib_28735_aux in
 set_option maxHeartbeats 4000000 in
-set_option synthInstance.maxSize 512 in
-theorem witnesses_valid : ∀ w ∈ witnesses, Valid w := by decide
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-theorem branches_cover : covers witnesses branches = true := by decide
-
-end PEqualNP.Outside.L_lib_28735
-
-open PEqualNP.Outside.L_lib_28735
-
 theorem PEqualNP.Outside.L_lib_28735 : let N : List (List ℕ) := [[1, 7], [2, 8], [3, 9], [4, 5], [5, 6], [0, 6], [0, 1], [1, 2], [2, 3], [3, 4]]
 ∀ M : List (List ℕ), M.length = 10 →
   (∀ v : ℕ, v < 10 → (∀ w ∈ N.getD v [], w ∈ M.getD v []) ∧ (∀ w ∈ M.getD v [], w < 10 ∧ w ≠ v) ∧ 3 ≤ (M.getD v []).toFinset.card) →
@@ -239,10 +60,2310 @@ theorem PEqualNP.Outside.L_lib_28735 : let N : List (List ℕ) := [[1, 7], [2, 8
     (∀ i j : ℕ, p i ≠ q j) := by
   dsimp only
   intro M _ hM
-  change TwoWalks M
-  have extendsBase (x : ℕ) (hx : x < 10) : ∀ y ∈ base.getD x [], InGraph M (x,y) :=
-    (hM x hx).1
-  have next (x : ℕ) (hx : x < 10) : ∃ e ∈ choices x, InGraph M e :=
-    hasChoice M x hx (hM x hx).2.1 (hM x hx).2.2
-  exact covers_sound M witnesses (fun w hw => realize M extendsBase w (witnesses_valid w hw))
-    next branches branches_cover ([], 6) (by decide) (by simp [Available])
+  have E : ∀ v, v < 10 → ∀ a b,
+      a ∈ ([[1, 7], [2, 8], [3, 9], [4, 5], [5, 6], [0, 6], [0, 1], [1, 2], [2, 3], [3, 4]] : List (List ℕ)).getD v [] →
+      b ∈ ([[1, 7], [2, 8], [3, 9], [4, 5], [5, 6], [0, 6], [0, 1], [1, 2], [2, 3], [3, 4]] : List (List ℕ)).getD v [] →
+      ∃ w ∈ M.getD v [], w < 10 ∧ w ≠ v ∧ w ≠ a ∧ w ≠ b := fun v hv a b ha hb =>
+    extra _ a b v ((hM v hv).1 a ha) ((hM v hv).1 b hb) (hM v hv).2.2 (hM v hv).2.1
+  have n01 : 1 ∈ M.getD 0 [] := (hM 0 (by decide)).1 1 (by decide)
+  have n07 : 7 ∈ M.getD 0 [] := (hM 0 (by decide)).1 7 (by decide)
+  have n12 : 2 ∈ M.getD 1 [] := (hM 1 (by decide)).1 2 (by decide)
+  have n18 : 8 ∈ M.getD 1 [] := (hM 1 (by decide)).1 8 (by decide)
+  have n23 : 3 ∈ M.getD 2 [] := (hM 2 (by decide)).1 3 (by decide)
+  have n29 : 9 ∈ M.getD 2 [] := (hM 2 (by decide)).1 9 (by decide)
+  have n34 : 4 ∈ M.getD 3 [] := (hM 3 (by decide)).1 4 (by decide)
+  have n35 : 5 ∈ M.getD 3 [] := (hM 3 (by decide)).1 5 (by decide)
+  have n45 : 5 ∈ M.getD 4 [] := (hM 4 (by decide)).1 5 (by decide)
+  have n46 : 6 ∈ M.getD 4 [] := (hM 4 (by decide)).1 6 (by decide)
+  have n50 : 0 ∈ M.getD 5 [] := (hM 5 (by decide)).1 0 (by decide)
+  have n56 : 6 ∈ M.getD 5 [] := (hM 5 (by decide)).1 6 (by decide)
+  have n60 : 0 ∈ M.getD 6 [] := (hM 6 (by decide)).1 0 (by decide)
+  have n61 : 1 ∈ M.getD 6 [] := (hM 6 (by decide)).1 1 (by decide)
+  have n71 : 1 ∈ M.getD 7 [] := (hM 7 (by decide)).1 1 (by decide)
+  have n72 : 2 ∈ M.getD 7 [] := (hM 7 (by decide)).1 2 (by decide)
+  have n82 : 2 ∈ M.getD 8 [] := (hM 8 (by decide)).1 2 (by decide)
+  have n83 : 3 ∈ M.getD 8 [] := (hM 8 (by decide)).1 3 (by decide)
+  have n93 : 3 ∈ M.getD 9 [] := (hM 9 (by decide)).1 3 (by decide)
+  have n94 : 4 ∈ M.getD 9 [] := (hM 9 (by decide)).1 4 (by decide)
+  clear hM
+  obtain ⟨x4, e4, b4, c4, d4, f4⟩ := E 4 (by decide) 5 6 (by decide) (by decide)
+  rcases (show x4 = 0 ∨ x4 = 1 ∨ x4 = 2 ∨ x4 = 3 ∨ x4 = 7 ∨ x4 = 8 ∨ x4 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · clear b4 c4 d4 f4
+    exact key M (fun v => [0, 8, 0, 5, 0, 6, 1, 0, 3, 0].getD v 0) (fun v => [7, 0, 9, 0, 0, 0, 0, 2, 0, 4].getD v 0) [1, 3, 5, 6, 8] [0, 2, 4, 7, 9] (by decide) (by decide) (by decide) (by decide)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+      (by decide)
+  · clear b4 c4 d4 f4
+    obtain ⟨x6, e6, b6, c6, d6, f6⟩ := E 6 (by decide) 0 1 (by decide) (by decide)
+    rcases (show x6 = 2 ∨ x6 = 3 ∨ x6 = 4 ∨ x6 = 5 ∨ x6 = 7 ∨ x6 = 8 ∨ x6 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · clear b6 c6 d6 f6
+      exact key M (fun v => [1, 8, 0, 5, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 6, 0, 2, 0, 0, 4].getD v 0) [0, 1, 3, 5, 8] [2, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b6 c6 d6 f6
+      obtain ⟨x9, e9, b9, c9, d9, f9⟩ := E 9 (by decide) 3 4 (by decide) (by decide)
+      rcases (show x9 = 0 ∨ x9 = 1 ∨ x9 = 2 ∨ x9 = 5 ∨ x9 = 6 ∨ x9 = 7 ∨ x9 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · clear b9 c9 d9 f9
+        exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 2, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b9 c9 d9 f9
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 1].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b9 c9 d9 f9
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 2].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b9 c9 d9 f9
+        exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 5].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 2, 5, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b9 c9 d9 f9
+        obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+        rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · clear b8 c8 d8 f8
+          exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 8] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b8 c8 d8 f8
+          exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 8] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b8 c8 d8 f8
+          obtain ⟨x1, e1, b1, c1, d1, f1⟩ := E 1 (by decide) 2 8 (by decide) (by decide)
+          rcases (show x1 = 0 ∨ x1 = 3 ∨ x1 = 4 ∨ x1 = 5 ∨ x1 = 6 ∨ x1 = 7 ∨ x1 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+          · clear b1 c1 d1 f1
+            exact key M (fun v => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b1 c1 d1 f1
+            obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+            rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 2] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+              rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 3, 0, 5, 0, 1, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+                rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 4, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 8, 4, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 9, 0, 4].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [2, 0, 4, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [4, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 6, 0, 0, 0, 4, 0].getD v 0) [1, 3, 5, 7] [0, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 0, 5, 8, 0, 0, 4, 0].getD v 0) [1, 2, 6, 9] [4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 3, 0, 5, 0, 9, 0, 0, 0, 3].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 9] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 2, 5] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+              rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 6] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 4, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+                rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 3, 0, 5, 0, 1, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 6] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 6] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                  rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [2, 0, 6, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 3, 0, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 4, 0].getD v 0) [1, 2, 6] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 5, 0, 0, 0, 0, 4].getD v 0) [1, 2, 6] [0, 4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 8, 0, 0, 4, 0].getD v 0) [1, 2, 6] [4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 9, 0, 0, 0, 4].getD v 0) [1, 2, 6] [4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 8, 4, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 6] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 7] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 8] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+          · clear b1 c1 d1 f1
+            obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+            rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 2] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+              rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 1, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+                rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 4, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 8, 4, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b7 c7 d7 f7
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 9, 0, 4].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 4, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 4, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 0, 5, 8, 0, 0, 4, 0].getD v 0) [1, 2, 6, 9] [4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 9, 0, 0, 3, 3].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8, 9] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 2, 5] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+              rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 6] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 4, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+                rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 3, 5, 0, 1, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 6] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 6] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                  rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 6, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 4, 0].getD v 0) [1, 2, 6] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b0 c0 d0 f0
+                    exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 5, 0, 0, 0, 0, 4].getD v 0) [1, 2, 6] [0, 4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 8, 0, 0, 4, 0].getD v 0) [1, 2, 6] [4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 9, 0, 0, 0, 4].getD v 0) [1, 2, 6] [4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 8, 4, 0].getD v 0) [1, 2, 6] [0, 4, 5, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b7 c7 d7 f7
+                exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 6] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 7] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 8] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+          · clear b1 c1 d1 f1
+            exact key M (fun v => [1, 5, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 5] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b1 c1 d1 f1
+            exact key M (fun v => [0, 6, 0, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 3, 4, 5, 0, 0, 2, 0, 0].getD v 0) [1, 6] [0, 2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b1 c1 d1 f1
+            exact key M (fun v => [0, 7, 0, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 7] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b1 c1 d1 f1
+            exact key M (fun v => [0, 9, 0, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 3, 4, 5, 0, 0, 2, 0, 0].getD v 0) [1, 6, 9] [0, 2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+        · clear b8 c8 d8 f8
+          exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 5, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [0, 1, 5, 8] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b8 c8 d8 f8
+          exact key M (fun v => [0, 8, 0, 0, 0, 0, 1, 0, 6, 0].getD v 0) (fun v => [7, 0, 3, 4, 5, 0, 0, 2, 0, 0].getD v 0) [1, 6, 8] [0, 2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b8 c8 d8 f8
+          exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 1, 7, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 7, 8] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b8 c8 d8 f8
+          exact key M (fun v => [0, 8, 0, 0, 0, 0, 1, 0, 9, 6].getD v 0) (fun v => [7, 0, 3, 4, 5, 0, 0, 2, 0, 0].getD v 0) [1, 6, 8, 9] [0, 2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+      · clear b9 c9 d9 f9
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 1, 0, 7].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 7, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b9 c9 d9 f9
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+    · clear b6 c6 d6 f6
+      exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 4, 0, 0, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b6 c6 d6 f6
+      obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+      rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [0, 1, 2, 3] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [1, 2, 3] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [1, 2, 3] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [0, 8, 0, 6, 0, 0, 1, 0, 3, 0].getD v 0) (fun v => [7, 0, 9, 0, 5, 0, 0, 2, 0, 4].getD v 0) [1, 3, 6, 8] [0, 2, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [1, 2, 3, 7] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [1, 3, 8] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b3 c3 d3 f3
+        exact key M (fun v => [0, 2, 3, 9, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [1, 2, 3, 9] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+    · clear b6 c6 d6 f6
+      exact key M (fun v => [1, 8, 0, 5, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 6, 0, 7, 2, 0, 4].getD v 0) [0, 1, 3, 5, 8] [2, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b6 c6 d6 f6
+      obtain ⟨x1, e1, b1, c1, d1, f1⟩ := E 1 (by decide) 2 8 (by decide) (by decide)
+      rcases (show x1 = 0 ∨ x1 = 3 ∨ x1 = 4 ∨ x1 = 5 ∨ x1 = 6 ∨ x1 = 7 ∨ x1 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · clear b1 c1 d1 f1
+        exact key M (fun v => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b1 c1 d1 f1
+        exact key M (fun v => [1, 3, 0, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 9, 0, 6, 0, 8, 0, 2, 4].getD v 0) [0, 1, 3, 5] [2, 4, 6, 8, 9] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b1 c1 d1 f1
+        obtain ⟨x9, e9, b9, c9, d9, f9⟩ := E 9 (by decide) 3 4 (by decide) (by decide)
+        rcases (show x9 = 0 ∨ x9 = 1 ∨ x9 = 2 ∨ x9 = 5 ∨ x9 = 6 ∨ x9 = 7 ∨ x9 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · clear b9 c9 d9 f9
+          exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2, 9] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b9 c9 d9 f9
+          exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 1].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 9] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b9 c9 d9 f9
+          exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 2].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 9] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b9 c9 d9 f9
+          exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 5].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2, 5, 9] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b9 c9 d9 f9
+          obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+          rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 4, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+            rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 3, 5, 0, 1, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+              rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 9, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [8, 0, 0, 4, 5, 0, 0, 0, 3, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 8, 0, 5, 0, 8, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 3, 5, 8] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 3, 5, 0, 9, 0, 0, 0, 3].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3, 5, 9] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 8, 3, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5, 7, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+            rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+              rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 3, 5, 0, 1, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 9, 0, 4].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 9, 0, 4].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 4, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [8, 0, 0, 4, 5, 0, 0, 0, 3, 0].getD v 0) [1, 2, 6, 9] [0, 3, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 5, 8, 0, 0, 3, 0].getD v 0) [1, 2, 6, 9] [3, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 9, 0, 0, 3, 3].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8, 9] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2, 5] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 6] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 7] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 8] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+        · clear b9 c9 d9 f9
+          exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 1, 0, 7].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 7, 9] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b9 c9 d9 f9
+          obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+          rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 8, 9] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 4, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b7 c7 d7 f7
+            obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+            rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+              rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 1, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [0, 1, 3, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 1, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                  rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [0, 1, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 4, 0].getD v 0) [1, 2, 3] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 1, 7, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 7, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 9, 8].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8, 9] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 6, 0, 0, 1, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 6, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 7, 0, 0, 0, 1, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 7, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 9, 0, 0, 0, 0, 3, 3].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 8, 9] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 4, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                  rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [0, 1, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 4, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                    rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [0, 1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 6, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 6] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 7] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 9, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 9] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 1, 0, 6, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 6, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 8, 7, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 9, 8].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8, 9] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 8, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 9, 0, 0, 3, 3].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8, 9] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2, 5] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 8, 3, 0].getD v 0) [1, 2, 6] [0, 3, 4, 5, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 7] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+              rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b0 c0 d0 f0
+                obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+                rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 8, 0, 5, 0, 1, 0, 0, 3, 0].getD v 0) (fun v => [2, 0, 9, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                  rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [0, 1, 8] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 4, 0].getD v 0) [1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                    rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [0, 1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 8, 0, 6, 0, 0, 1, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 5, 2, 0, 0, 0, 4].getD v 0) [1, 3, 6, 8] [2, 4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3, 7] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 5, 2, 0, 0, 0, 4].getD v 0) [1, 3, 8] [2, 4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 9, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3, 9] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 1, 7, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [1, 7, 8] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 9, 8].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8, 9] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 8] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 8] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 9, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 8, 0, 5, 0, 8, 0, 0, 3, 0].getD v 0) (fun v => [2, 0, 9, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 9, 0, 0, 0, 4].getD v 0) [1, 2, 8] [4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+                rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 8, 0, 5, 0, 1, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 9, 0, 6, 0, 0, 2, 0, 4].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                  rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [0, 1, 8] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 4, 0].getD v 0) [1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                    rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [0, 1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 6, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 6] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 7] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 5, 2, 0, 0, 0, 4].getD v 0) [1, 3, 8] [2, 4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 9, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 9] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 1, 7, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [1, 7, 8] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 9, 8].getD v 0) (fun v => [0, 0, 3, 4, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8, 9] [2, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 8] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 8] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                  rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 7, 0, 2, 0, 0].getD v 0) [0, 1, 8] [2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 3, 4, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8] [2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 4, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                    rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [0, 1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 6, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 6] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 7] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 5, 7, 0, 2, 0, 4].getD v 0) [1, 3, 8] [2, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b3 c3 d3 f3
+                      exact key M (fun v => [0, 2, 3, 9, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 9] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 8, 7, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 9, 8].getD v 0) (fun v => [0, 0, 3, 4, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8, 9] [2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 8, 0, 5, 0, 8, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 9, 0, 6, 0, 0, 2, 0, 4].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b5 c5 d5 f5
+                  exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 9, 0, 0, 0, 4].getD v 0) [1, 2, 8] [4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [9, 0, 0, 0, 5, 0, 0, 0, 0, 4].getD v 0) [1, 2, 8] [0, 4, 5, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+          · clear b7 c7 d7 f7
+            obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+            rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+              rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 3, 5, 0, 1, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 9, 0, 4].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 3, 5, 0, 2, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 9, 0, 4].getD v 0) [1, 2, 3, 5] [0, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+                rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 4, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b0 c0 d0 f0
+                  obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                  rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b3 c3 d3 f3
+                    exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 9, 0, 4].getD v 0) [0, 1, 2, 3] [4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b3 c3 d3 f3
+                    exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 9, 0, 4].getD v 0) [1, 2, 3] [4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b3 c3 d3 f3
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 9, 0, 4].getD v 0) [1, 2, 3] [4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b3 c3 d3 f3
+                    exact key M (fun v => [0, 2, 3, 6, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 9, 0, 4].getD v 0) [1, 2, 3, 6] [4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b3 c3 d3 f3
+                    obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                    rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [0, 1, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 4, 0].getD v 0) [1, 2, 3, 7] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 7] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3, 7] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 9, 7, 4].getD v 0) [0, 1, 2, 3, 5] [4, 6, 7, 8, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 9, 8].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8, 9] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b3 c3 d3 f3
+                    exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b3 c3 d3 f3
+                    exact key M (fun v => [0, 8, 0, 9, 0, 0, 0, 0, 3, 3].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 8, 9] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b0 c0 d0 f0
+                  exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 8, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b5 c5 d5 f5
+                exact key M (fun v => [0, 8, 0, 5, 0, 9, 0, 0, 3, 3].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8, 9] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2, 5] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 6] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 7] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b2 c2 d2 f2
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 8] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+      · clear b1 c1 d1 f1
+        exact key M (fun v => [1, 5, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 5] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b1 c1 d1 f1
+        exact key M (fun v => [0, 6, 0, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 3, 4, 5, 0, 0, 2, 0, 0].getD v 0) [1, 6] [0, 2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b1 c1 d1 f1
+        exact key M (fun v => [0, 7, 0, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 7] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b1 c1 d1 f1
+        obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+        rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [1, 9, 0, 5, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 4, 0, 6, 0, 8, 0, 2, 0].getD v 0) [0, 1, 3, 5, 9] [2, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [0, 1, 2, 5] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [1, 9, 0, 5, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 6, 0, 6, 0, 8, 0, 2, 0].getD v 0) [0, 1, 3, 5, 9] [2, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 8, 0, 3, 0].getD v 0) [1, 2, 7] [3, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b2 c2 d2 f2
+          exact key M (fun v => [1, 9, 0, 5, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 8, 0, 6, 0, 8, 0, 2, 0].getD v 0) [0, 1, 3, 5, 9] [2, 4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+    · clear b6 c6 d6 f6
+      exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 9, 0, 0, 4].getD v 0) [0, 1, 2, 3, 5] [4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+  · clear b4 c4 d4 f4
+    exact key M (fun v => [1, 8, 0, 5, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 2, 0, 0, 0, 0, 4].getD v 0) [0, 1, 3, 5, 8] [2, 4, 9] (by decide) (by decide) (by decide) (by decide)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+      (by decide)
+  · clear b4 c4 d4 f4
+    obtain ⟨x9, e9, b9, c9, d9, f9⟩ := E 9 (by decide) 3 4 (by decide) (by decide)
+    rcases (show x9 = 0 ∨ x9 = 1 ∨ x9 = 2 ∨ x9 = 5 ∨ x9 = 6 ∨ x9 = 7 ∨ x9 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [0, 1, 2, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 1].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [1, 2, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 2].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [1, 2, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 5].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [0, 1, 2, 5, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [1, 2, 6, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 1, 0, 7].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [1, 2, 7, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 3, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+        (by decide)
+  · clear b4 c4 d4 f4
+    exact key M (fun v => [1, 8, 0, 5, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 7, 0, 0, 2, 0, 4].getD v 0) [0, 1, 3, 5, 8] [2, 4, 7, 9] (by decide) (by decide) (by decide) (by decide)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+      (by decide)
+  · clear b4 c4 d4 f4
+    obtain ⟨x9, e9, b9, c9, d9, f9⟩ := E 9 (by decide) 3 4 (by decide) (by decide)
+    rcases (show x9 = 0 ∨ x9 = 1 ∨ x9 = 2 ∨ x9 = 5 ∨ x9 = 6 ∨ x9 = 7 ∨ x9 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 2, 9] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 1].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 9] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 0, 2].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 9] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [1, 2, 9, 0, 0, 0, 0, 0, 0, 5].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 2, 5, 9] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 1, 0, 0, 6].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 6, 9] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 1, 0, 7].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 7, 9] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+        (by decide)
+    · clear b9 c9 d9 f9
+      obtain ⟨x6, e6, b6, c6, d6, f6⟩ := E 6 (by decide) 0 1 (by decide) (by decide)
+      rcases (show x6 = 2 ∨ x6 = 3 ∨ x6 = 4 ∨ x6 = 5 ∨ x6 = 7 ∨ x6 = 8 ∨ x6 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · clear b6 c6 d6 f6
+        exact key M (fun v => [1, 8, 0, 5, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 6, 0, 2, 0, 0, 4].getD v 0) [0, 1, 3, 5, 8] [2, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b6 c6 d6 f6
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 6, 0, 3, 0, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b6 c6 d6 f6
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 4, 0, 0, 0].getD v 0) [1, 2, 8, 9] [4, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+          (by decide)
+      · clear b6 c6 d6 f6
+        exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 5, 0, 0, 0].getD v 0) [1, 2, 8, 9] [4, 5, 6] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b6 c6 d6 f6
+        exact key M (fun v => [1, 8, 0, 5, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 9, 0, 6, 0, 7, 2, 0, 4].getD v 0) [0, 1, 3, 5, 8] [2, 4, 6, 7, 9] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (by decide)
+      · clear b6 c6 d6 f6
+        obtain ⟨x1, e1, b1, c1, d1, f1⟩ := E 1 (by decide) 2 8 (by decide) (by decide)
+        rcases (show x1 = 0 ∨ x1 = 3 ∨ x1 = 4 ∨ x1 = 5 ∨ x1 = 6 ∨ x1 = 7 ∨ x1 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · clear b1 c1 d1 f1
+          exact key M (fun v => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b1 c1 d1 f1
+          exact key M (fun v => [1, 3, 0, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 9, 0, 8, 0, 0, 0, 2, 4].getD v 0) [0, 1, 3, 5] [2, 4, 8, 9] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b1 c1 d1 f1
+          obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+          rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 2] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            obtain ⟨x5, e5, b5, c5, d5, f5⟩ := E 5 (by decide) 0 6 (by decide) (by decide)
+            rcases (show x5 = 1 ∨ x5 = 2 ∨ x5 = 3 ∨ x5 = 4 ∨ x5 = 7 ∨ x5 = 8 ∨ x5 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 8, 0, 5, 0, 1, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+              rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b3 c3 d3 f3
+                exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [0, 1, 3, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b3 c3 d3 f3
+                exact key M (fun v => [0, 8, 0, 1, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b3 c3 d3 f3
+                obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [0, 1, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 4, 0].getD v 0) [1, 2, 3] [4, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 1, 7, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 7, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b8 c8 d8 f8
+                  exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 9, 4].getD v 0) [1, 2, 3] [4, 8, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b3 c3 d3 f3
+                exact key M (fun v => [0, 8, 0, 6, 0, 0, 1, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 6, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b3 c3 d3 f3
+                exact key M (fun v => [0, 8, 0, 7, 0, 0, 0, 1, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 7, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b3 c3 d3 f3
+                exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b3 c3 d3 f3
+                exact key M (fun v => [0, 8, 0, 9, 0, 0, 0, 0, 3, 3].getD v 0) (fun v => [0, 0, 4, 0, 5, 2, 0, 0, 0, 0].getD v 0) [1, 3, 8, 9] [2, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 5, 3, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 5, 4, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [4, 5] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              obtain ⟨x0, e0, b0, c0, d0, f0⟩ := E 0 (by decide) 1 7 (by decide) (by decide)
+              rcases (show x0 = 2 ∨ x0 = 3 ∨ x0 = 4 ∨ x0 = 5 ∨ x0 = 6 ∨ x0 = 8 ∨ x0 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 8, 0, 5, 0, 7, 0, 1, 3, 0].getD v 0) (fun v => [2, 0, 4, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 3, 5, 7, 8] [0, 2, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [3, 0, 0, 4, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 3, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [4, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [5, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [6, 0, 0, 0, 6, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 6] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b0 c0 d0 f0
+                obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [1, 8, 0, 0, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [0, 1, 3, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 1, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+                  rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b7 c7 d7 f7
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b7 c7 d7 f7
+                    exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 5, 7, 0, 3, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b7 c7 d7 f7
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 4, 0, 0].getD v 0) [1, 2, 3] [4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b7 c7 d7 f7
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 5, 0, 0].getD v 0) [1, 2, 3] [4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b7 c7 d7 f7
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 3] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b7 c7 d7 f7
+                    obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                    rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 8, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3] [0, 4, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 4, 0].getD v 0) [1, 2, 3] [4, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 8, 7, 0].getD v 0) [1, 2, 3] [4, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b8 c8 d8 f8
+                      exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 9, 4].getD v 0) [1, 2, 3] [4, 8, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b7 c7 d7 f7
+                    exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 9, 0, 4].getD v 0) [1, 2, 3] [4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 6, 0, 0, 1, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 6, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+                  rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 8, 0, 0, 0, 0, 0].getD v 0) [1, 2, 3, 7] [0, 4, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 4, 0].getD v 0) [1, 2, 3, 7] [4, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [8, 0, 0, 0, 5, 0, 0, 0, 5, 0].getD v 0) [1, 2, 3, 7] [0, 4, 5, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [1, 2, 3, 7] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                  · clear b8 c8 d8 f8
+                    obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+                    rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 4, 5, 7, 0, 3, 0, 0].getD v 0) [1, 2, 8, 9] [3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 4, 0, 0].getD v 0) [1, 2, 8, 9] [4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [0, 0, 0, 0, 5, 7, 0, 5, 0, 0].getD v 0) [1, 2, 8, 9] [4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [0, 2, 9, 0, 0, 0, 0, 0, 2, 8].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 8, 9] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 8, 7, 0].getD v 0) [0, 1, 2, 3, 5] [4, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                    · clear b7 c7 d7 f7
+                      exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 9, 7, 4].getD v 0) [0, 1, 2, 3, 5] [4, 7, 8, 9] (by decide) (by decide) (by decide) (by decide)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                        (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                        (by decide)
+                  · clear b8 c8 d8 f8
+                    exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 9, 4].getD v 0) [1, 2, 3, 7] [4, 8, 9] (by decide) (by decide) (by decide) (by decide)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                      (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 8] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 9, 0, 0, 0, 0, 3, 3].getD v 0) (fun v => [0, 0, 4, 0, 5, 7, 0, 2, 0, 0].getD v 0) [1, 3, 8, 9] [2, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b0 c0 d0 f0
+                exact key M (fun v => [0, 2, 3, 5, 0, 7, 0, 1, 0, 0].getD v 0) (fun v => [9, 0, 0, 0, 6, 0, 0, 0, 0, 4].getD v 0) [1, 2, 3, 5, 7] [0, 4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 8, 0, 5, 0, 8, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b5 c5 d5 f5
+              exact key M (fun v => [0, 8, 0, 5, 0, 9, 0, 0, 3, 3].getD v 0) (fun v => [7, 0, 4, 0, 6, 0, 0, 2, 0, 0].getD v 0) [1, 3, 5, 8, 9] [0, 2, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 2, 5] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 6] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 7] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            obtain ⟨x7, e7, b7, c7, d7, f7⟩ := E 7 (by decide) 1 2 (by decide) (by decide)
+            rcases (show x7 = 0 ∨ x7 = 3 ∨ x7 = 4 ∨ x7 = 5 ∨ x7 = 6 ∨ x7 = 8 ∨ x7 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · clear b7 c7 d7 f7
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 0, 0, 0].getD v 0) [1, 2, 8] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b7 c7 d7 f7
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 4, 5, 0, 0, 3, 0, 0].getD v 0) [1, 2, 8] [0, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b7 c7 d7 f7
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 4, 0, 0].getD v 0) [1, 2, 8] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b7 c7 d7 f7
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 5, 0, 0].getD v 0) [1, 2, 8] [0, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b7 c7 d7 f7
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 6, 0, 0, 6, 0, 0].getD v 0) [1, 2, 8] [0, 4, 6, 7] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+            · clear b7 c7 d7 f7
+              obtain ⟨x8, e8, b8, c8, d8, f8⟩ := E 8 (by decide) 2 3 (by decide) (by decide)
+              rcases (show x8 = 0 ∨ x8 = 1 ∨ x8 = 4 ∨ x8 = 5 ∨ x8 = 6 ∨ x8 = 7 ∨ x8 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · clear b8 c8 d8 f8
+                exact key M (fun v => [0, 2, 3, 5, 0, 6, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 8, 0, 0, 8, 0, 0].getD v 0) [1, 2, 3, 5, 6] [0, 4, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b8 c8 d8 f8
+                exact key M (fun v => [0, 8, 0, 0, 0, 0, 0, 0, 1, 0].getD v 0) (fun v => [7, 0, 3, 4, 5, 0, 0, 2, 0, 0].getD v 0) [1, 8] [0, 2, 3, 4, 5, 7] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b8 c8 d8 f8
+                exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 4, 0].getD v 0) [0, 1, 2, 3, 5] [4, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b8 c8 d8 f8
+                obtain ⟨x3, e3, b3, c3, d3, f3⟩ := E 3 (by decide) 4 5 (by decide) (by decide)
+                rcases (show x3 = 0 ∨ x3 = 1 ∨ x3 = 2 ∨ x3 = 6 ∨ x3 = 7 ∨ x3 = 8 ∨ x3 = 9 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [1, 2, 3, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [0, 1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 2, 3, 1, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 2, 3, 2, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 2, 3, 6, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 8, 5, 0].getD v 0) [1, 2, 3, 6] [0, 4, 5, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 2, 3, 7, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3, 7] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 8, 0, 8, 0, 0, 0, 0, 3, 0].getD v 0) (fun v => [7, 0, 9, 0, 5, 0, 0, 2, 0, 4].getD v 0) [1, 3, 8] [0, 2, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+                · clear b3 c3 d3 f3
+                  exact key M (fun v => [0, 2, 3, 9, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 0, 0, 5, 6, 8, 0, 5, 0].getD v 0) [1, 2, 3, 9] [4, 5, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+                    (by decide)
+              · clear b8 c8 d8 f8
+                exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 8, 0, 6, 0].getD v 0) [0, 1, 2, 3, 5] [4, 6, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b8 c8 d8 f8
+                exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 8, 7, 0].getD v 0) [0, 1, 2, 3, 5] [4, 7, 8] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+              · clear b8 c8 d8 f8
+                exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 8, 0, 0, 0, 9, 4].getD v 0) [0, 1, 2, 3, 5] [4, 8, 9] (by decide) (by decide) (by decide) (by decide)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                  (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                  (by decide)
+            · clear b7 c7 d7 f7
+              exact key M (fun v => [0, 2, 8, 0, 0, 0, 0, 0, 2, 0].getD v 0) (fun v => [7, 0, 0, 0, 5, 0, 0, 9, 0, 4].getD v 0) [1, 2, 8] [0, 4, 5, 7, 9] (by decide) (by decide) (by decide) (by decide)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+                (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+                (by decide)
+        · clear b1 c1 d1 f1
+          exact key M (fun v => [1, 5, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 5] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b1 c1 d1 f1
+          exact key M (fun v => [0, 6, 0, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 6] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b1 c1 d1 f1
+          exact key M (fun v => [0, 7, 0, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 7] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+            (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+            (by decide)
+        · clear b1 c1 d1 f1
+          obtain ⟨x2, e2, b2, c2, d2, f2⟩ := E 2 (by decide) 3 9 (by decide) (by decide)
+          rcases (show x2 = 0 ∨ x2 = 1 ∨ x2 = 4 ∨ x2 = 5 ∨ x2 = 6 ∨ x2 = 7 ∨ x2 = 8 from by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [1, 2, 0, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 2] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [0, 2, 1, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [1, 9, 0, 5, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 4, 0, 8, 0, 0, 0, 2, 0].getD v 0) [0, 1, 3, 5, 9] [2, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [1, 2, 5, 0, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [0, 1, 2, 5] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [0, 2, 6, 0, 0, 0, 1, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 6] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [0, 2, 7, 0, 0, 0, 0, 1, 0, 0].getD v 0) (fun v => [0, 0, 0, 4, 8, 0, 0, 0, 3, 0].getD v 0) [1, 2, 7] [3, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+          · clear b2 c2 d2 f2
+            exact key M (fun v => [1, 9, 0, 5, 0, 0, 0, 0, 0, 3].getD v 0) (fun v => [0, 0, 8, 0, 8, 0, 0, 0, 2, 0].getD v 0) [0, 1, 3, 5, 9] [2, 4, 8] (by decide) (by decide) (by decide) (by decide)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+              (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+              (by decide)
+      · clear b6 c6 d6 f6
+        exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 6, 0, 9, 0, 0, 4].getD v 0) [0, 1, 2, 3, 5] [4, 6, 9] (by decide) (by decide) (by decide) (by decide)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+          (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl <;> assumption)
+          (by decide)
+  · clear b4 c4 d4 f4
+    exact key M (fun v => [1, 2, 3, 5, 0, 0, 0, 0, 0, 0].getD v 0) (fun v => [0, 0, 0, 0, 9, 0, 0, 0, 0, 4].getD v 0) [0, 1, 2, 3, 5] [4, 9] (by decide) (by decide) (by decide) (by decide)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl | rfl | rfl | rfl <;> assumption)
+      (fun v hv => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hv; rcases hv with rfl | rfl <;> assumption)
+      (by decide)
