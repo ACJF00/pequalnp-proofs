@@ -1,161 +1,113 @@
+import Mathlib.Data.Finset.Card
+import Mathlib.Logic.Function.Iterate
+import Mathlib.Tactic.Linarith
 import PEqualNP.Defs
 
-namespace PEqualNP.Outside.L_lib_28884
+namespace PEqualNP.Outside.L_lib_28884_aux
 
-private inductive Node where
-  | win (maskA maskB packP packQ : ℕ)
-  | branch (v : ℕ) (children : List (ℕ × ℕ))
+def NN : List (List ℕ) := [[2, 6], [2, 3], [3, 6], [4, 7, 8], [5, 7, 8], [0, 9], [1, 7], [1, 8], [1, 9], [0, 1]]
 
-private inductive CTree where
-  | leaf (val : Node)
-  | node (sz : ℕ) (l r : CTree)
+theorem ext (l : List ℕ) (a b : ℕ) (h : 3 ≤ l.toFinset.card) : ∃ w ∈ l, w ≠ a ∧ w ≠ b := by
+  by_contra hc
+  push_neg at hc
+  have hs : l.toFinset ⊆ {a, b} := by
+    intro x hx
+    rw [List.mem_toFinset] at hx
+    by_cases hxa : x = a
+    · simp [hxa]
+    · simp [hc x hx hxa]
+  have h1 := Finset.card_le_card hs
+  have h2 : ({a, b} : Finset ℕ).card ≤ 2 :=
+    (Finset.card_insert_le _ _).trans (by simp)
+  omega
 
-private def CTree.get : CTree → ℕ → Node
-  | CTree.leaf v, _ => v
-  | CTree.node sz l r, i => if i < sz then l.get i else r.get (i - sz)
-
-private def nextOf (pack u : ℕ) : ℕ := (pack >>> (5 * u)) &&& 31
-
-private def hasEdge (N : List (List ℕ)) (added : List (ℕ × ℕ)) (u y : ℕ) : Bool :=
-  (N.getD u []).contains y || added.contains (u, y)
-
-private def checkMask (N : List (List ℕ)) (n : ℕ) (added : List (ℕ × ℕ)) (mask pack : ℕ) : Bool :=
-  (List.range n).all fun u =>
-    if mask.testBit u then
-      let y := nextOf pack u
-      decide (y < n) && mask.testBit y && hasEdge N added u y
-    else true
-
-private def checkDAG (N : List (List ℕ)) (n s t : ℕ) (dag : CTree) : ℕ → List (ℕ × ℕ) → ℕ → Bool
-  | 0, _, _ => false
-  | fuel + 1, added, idx =>
-    match dag.get idx with
-    | Node.win maskA maskB packP packQ =>
-        (maskA &&& maskB == 0) &&
-        maskA.testBit s && maskB.testBit t &&
-        checkMask N n added maskA packP &&
-        checkMask N n added maskB packQ
-    | Node.branch v children =>
-        decide (v < n) && decide ((N.getD v []).length ≤ 2) &&
-        (List.range n).all fun w =>
-          if w == v || (N.getD v []).contains w then true
-          else match children.lookup w with
-            | none => false
-            | some cid => checkDAG N n s t dag fuel ((v, w) :: added) cid
-
-private lemma hasEdge_sound {N M : List (List ℕ)} {added : List (ℕ × ℕ)} {u y : ℕ}
-    (hN : ∀ w ∈ N.getD u [], w ∈ M.getD u [])
-    (hAdd : ∀ p ∈ added, p.2 ∈ M.getD p.1 [])
-    (h : hasEdge N added u y = true) : y ∈ M.getD u [] := by
-  unfold hasEdge at h
-  rw [Bool.or_eq_true] at h
-  rcases h with h1 | h2
-  · exact hN y (by simpa [List.contains_iff_mem] using h1)
-  · exact hAdd (u, y) (by simpa [List.contains_iff_mem] using h2)
-
-private lemma checkMask_step {N M : List (List ℕ)} {n : ℕ} {added : List (ℕ × ℕ)} {mask pack : ℕ}
-    (hNM : ∀ v < n, ∀ w ∈ N.getD v [], w ∈ M.getD v [])
-    (hAdd : ∀ p ∈ added, p.2 ∈ M.getD p.1 [])
-    (hchk : checkMask N n added mask pack = true)
-    {u : ℕ} (hu_lt : u < n) (hu_bit : mask.testBit u = true) :
-    nextOf pack u < n ∧ mask.testBit (nextOf pack u) = true ∧ nextOf pack u ∈ M.getD u [] := by
-  unfold checkMask at hchk
-  rw [List.all_eq_true] at hchk
-  have h1 := hchk u (List.mem_range.mpr hu_lt)
-  simp only [hu_bit, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at h1
-  exact ⟨h1.1.1, h1.1.2, hasEdge_sound (hNM u hu_lt) hAdd h1.2⟩
-
-private lemma bit_disjoint_ne {a b x y : ℕ} (hd : (a &&& b) = 0)
-    (hx : a.testBit x = true) (hy : b.testBit y = true) : x ≠ y := by
-  intro hxy; subst hxy
-  have h0 : (a &&& b).testBit x = false := by rw [hd]; simp
-  rw [Nat.testBit_and, hx, hy] at h0
-  exact Bool.noConfusion h0
-
-private lemma checkDAG_sound {N M : List (List ℕ)} {n s t : ℕ} {dag : CTree}
-    (hs : s < n) (ht : t < n)
-    (hM : ∀ v < n, (∀ w ∈ N.getD v [], w ∈ M.getD v []) ∧ (∀ w ∈ M.getD v [], w < n ∧ w ≠ v) ∧ 3 ≤ (M.getD v []).toFinset.card)
-    (fuel : ℕ) (added : List (ℕ × ℕ)) (idx : ℕ)
-    (hAdd : ∀ p ∈ added, p.2 ∈ M.getD p.1 [])
-    (hchk : checkDAG N n s t dag fuel added idx = true) :
-    ∃ p q : ℕ → ℕ, p 0 = s ∧ q 0 = t ∧
-      (∀ i : ℕ, p (i + 1) ∈ M.getD (p i) [] ∧ q (i + 1) ∈ M.getD (q i) []) ∧
+theorem key (M : List (List ℕ)) (F S T : List ℕ) (E : List (ℕ × ℕ))
+    (hN : ∀ v, v < 10 → ∀ w ∈ NN.getD v [], w ∈ M.getD v [])
+    (hE' : E.Forall (fun e => e.2 ∈ M.getD e.1 []))
+    (hc : 0 ∈ S ∧ 1 ∈ T ∧
+      (∀ v ∈ S, F.getD v 0 ∈ S ∧ v < 10 ∧ (F.getD v 0 ∈ NN.getD v [] ∨ (v, F.getD v 0) ∈ E)) ∧
+      (∀ v ∈ T, F.getD v 0 ∈ T ∧ v < 10 ∧ (F.getD v 0 ∈ NN.getD v [] ∨ (v, F.getD v 0) ∈ E)) ∧
+      (∀ v ∈ S, v ∉ T)) :
+    ∃ p q : ℕ → ℕ, p 0 = 0 ∧ q 0 = 1 ∧
+      (∀ i : ℕ, (p (i + 1) ∈ M.getD (p i) [] ∧ q (i + 1) ∈ M.getD (q i) [])) ∧
       (∀ i j : ℕ, p i ≠ q j) := by
-  induction fuel generalizing added idx with
-  | zero => exact Bool.noConfusion hchk
-  | succ fuel ih =>
-    unfold checkDAG at hchk
-    cases hnd : dag.get idx with
-    | win maskA maskB packP packQ =>
-      rw [hnd] at hchk
-      simp only [Bool.and_eq_true, beq_iff_eq] at hchk
-      obtain ⟨⟨⟨⟨hd, hsA⟩, htB⟩, hchkA⟩, hchkB⟩ := hchk
-      let p : ℕ → ℕ := fun i => (nextOf packP)^[i] s
-      let q : ℕ → ℕ := fun i => (nextOf packQ)^[i] t
-      have hNM : ∀ v < n, ∀ w ∈ N.getD v [], w ∈ M.getD v [] := fun v hv => (hM v hv).1
-      have hp : ∀ i, p i < n ∧ maskA.testBit (p i) = true := by
-        intro i; induction i with
-        | zero => exact ⟨hs, hsA⟩
-        | succ i ihp =>
-          have hstep := checkMask_step hNM hAdd hchkA ihp.1 ihp.2
-          simpa [p, Function.iterate_succ_apply'] using ⟨hstep.1, hstep.2.1⟩
-      have hq : ∀ i, q i < n ∧ maskB.testBit (q i) = true := by
-        intro i; induction i with
-        | zero => exact ⟨ht, htB⟩
-        | succ i ihq =>
-          have hstep := checkMask_step hNM hAdd hchkB ihq.1 ihq.2
-          simpa [q, Function.iterate_succ_apply'] using ⟨hstep.1, hstep.2.1⟩
-      refine ⟨p, q, rfl, rfl, fun i => ?_, fun i j => bit_disjoint_ne hd (hp i).2 (hq j).2⟩
-      have hpS := checkMask_step hNM hAdd hchkA (hp i).1 (hp i).2
-      have hqS := checkMask_step hNM hAdd hchkB (hq i).1 (hq i).2
-      exact ⟨by simpa [p, Function.iterate_succ_apply'] using hpS.2.2, by simpa [q, Function.iterate_succ_apply'] using hqS.2.2⟩
-    | branch v children =>
-      rw [hnd] at hchk
-      simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hchk
-      obtain ⟨⟨hv_lt, hv_len⟩, hall⟩ := hchk
-      have hcardN : (N.getD v []).toFinset.card ≤ 2 := le_trans (List.toFinset_card_le _) hv_len
-      have hcardM : 3 ≤ (M.getD v []).toFinset.card := (hM v hv_lt).2.2
-      have hlt : (N.getD v []).toFinset.card < (M.getD v []).toFinset.card := by omega
-      obtain ⟨w, hwM, hwN⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-      rw [List.mem_toFinset] at hwM hwN
-      obtain ⟨hw_lt, hw_ne⟩ := (hM v hv_lt).2.1 w hwM
-      have hbranch := hall w (List.mem_range.mpr hw_lt)
-      have hcond : (w == v || (N.getD v []).contains w) = false := by
-        rw [Bool.or_eq_false_iff]
-        refine ⟨beq_false_of_ne hw_ne, ?_⟩
-        cases hc : (N.getD v []).contains w with
-        | false => rfl
-        | true => exact False.elim (hwN (List.contains_iff_mem.mp hc))
-      rw [hcond] at hbranch
-      simp only [Bool.false_eq_true, ↓reduceIte] at hbranch
-      cases hlu : children.lookup w with
-      | none => rw [hlu] at hbranch; exact Bool.noConfusion hbranch
-      | some cid =>
-        rw [hlu] at hbranch
-        have hAdd' : ∀ p ∈ (v, w) :: added, p.2 ∈ M.getD p.1 [] := by
-          intro p hp; rcases List.mem_cons.mp hp with rfl | hp'
-          · exact hwM
-          · exact hAdd p hp'
-        exact ih ((v, w) :: added) cid hAdd' hbranch
+  have hE : ∀ e ∈ E, e.2 ∈ M.getD e.1 [] := List.forall_iff_forall_mem.mp hE'
+  obtain ⟨h0, h1, hS, hT, hST⟩ := hc
+  have step : ∀ v, v < 10 → (F.getD v 0 ∈ NN.getD v [] ∨ (v, F.getD v 0) ∈ E) →
+      F.getD v 0 ∈ M.getD v [] := by
+    intro v hv h
+    rcases h with h | h
+    · exact hN v hv _ h
+    · exact hE _ h
+  have iS : ∀ i, (fun v => F.getD v 0)^[i] 0 ∈ S := by
+    intro i
+    induction i with
+    | zero => exact h0
+    | succ i ih => rw [Function.iterate_succ_apply']; exact (hS _ ih).1
+  have iT : ∀ i, (fun v => F.getD v 0)^[i] 1 ∈ T := by
+    intro i
+    induction i with
+    | zero => exact h1
+    | succ i ih => rw [Function.iterate_succ_apply']; exact (hT _ ih).1
+  refine ⟨fun i => (fun v => F.getD v 0)^[i] 0, fun i => (fun v => F.getD v 0)^[i] 1,
+    rfl, rfl, ?_, ?_⟩
+  · intro i
+    simp only [Function.iterate_succ_apply']
+    exact ⟨step _ (hS _ (iS i)).2.1 (hS _ (iS i)).2.2, step _ (hT _ (iT i)).2.1 (hT _ (iT i)).2.2⟩
+  · intro i j h
+    apply hST _ (iS i)
+    have h' : (fun v => F.getD v 0)^[i] 0 = (fun v => F.getD v 0)^[j] 1 := h
+    rw [h']
+    exact iT j
 
-private def baseN : List (List ℕ) := [[2, 6], [2, 3], [3, 6], [4, 7, 8], [5, 7, 8], [0, 9], [1, 7], [1, 8], [1, 9], [0, 1]]
+end PEqualNP.Outside.L_lib_28884_aux
 
-private def proofDAG : CTree :=
-  CTree.node 11 (CTree.node 5 (CTree.node 2 (CTree.node 1 (CTree.leaf (Node.win 5 570 2 35184679452768)) (CTree.leaf (Node.win 961 6 10177998749702 1088))) (CTree.node 1 (CTree.leaf (Node.win 53 138 5246978 34359967840)) (CTree.node 1 (CTree.leaf (Node.win 37 154 5122 34367209568)) (CTree.leaf (Node.win 69 570 6146 35184679452768))))) (CTree.node 3 (CTree.node 1 (CTree.leaf (Node.win 69 570 2147489794 35184679452768)) (CTree.node 1 (CTree.leaf (Node.win 121 134 3226599430 34359745600)) (CTree.leaf (Node.win 117 138 4300216322 34359967840)))) (CTree.node 1 (CTree.leaf (Node.win 101 154 5368715266 34367209568)) (CTree.node 1 (CTree.leaf (Node.win 837 154 9904194590722 34367209568)) (CTree.leaf (Node.win 581 154 9663682562 34367209568)))))) (CTree.node 5 (CTree.node 2 (CTree.node 1 (CTree.leaf (Node.branch 6 [(0, 4), (2, 5), (3, 6), (4, 7), (5, 8), (8, 9), (9, 10)])) (CTree.leaf (Node.win 773 154 9895604658178 34367209568))) (CTree.node 1 (CTree.leaf (Node.win 517 154 9218 34367209568)) (CTree.node 1 (CTree.leaf (Node.branch 2 [(0, 0), (1, 1), (4, 2), (5, 3), (7, 11), (8, 12), (9, 13)])) (CTree.leaf (Node.win 57 70 5373955 1073748032))))) (CTree.node 3 (CTree.node 1 (CTree.leaf (Node.win 49 142 5242884 34359970880)) (CTree.node 1 (CTree.leaf (Node.win 33 158 5 34367212608)) (CTree.leaf (Node.win 897 70 10170482556935 1073748032)))) (CTree.node 1 (CTree.leaf (Node.win 769 158 9895604649992 34367212608)) (CTree.node 1 (CTree.leaf (Node.win 513 158 9 34367212608)) (CTree.leaf (Node.branch 0 [(1, 14), (3, 15), (4, 16), (5, 17), (7, 18), (8, 19), (9, 20)]))))))
-
-set_option maxHeartbeats 800000 in
-private lemma proofDAG_ok : checkDAG baseN 10 0 1 proofDAG 5 [] 21 = true := by
-  decide +kernel
-
-end PEqualNP.Outside.L_lib_28884
-
-theorem PEqualNP.Outside.L_lib_28884 :
-    let N : List (List ℕ) := [[2, 6], [2, 3], [3, 6], [4, 7, 8], [5, 7, 8], [0, 9], [1, 7], [1, 8], [1, 9], [0, 1]]
-    ∀ M : List (List ℕ), M.length = 10 →
-      (∀ v : ℕ, v < 10 → (∀ w ∈ N.getD v [], w ∈ M.getD v []) ∧ (∀ w ∈ M.getD v [], w < 10 ∧ w ≠ v) ∧ 3 ≤ (M.getD v []).toFinset.card) →
-      ∃ p q : ℕ → ℕ, p 0 = 0 ∧ q 0 = 1 ∧
-        (∀ i : ℕ, (p (i + 1) ∈ M.getD (p i) [] ∧ q (i + 1) ∈ M.getD (q i) [])) ∧
-        (∀ i j : ℕ, p i ≠ q j)
-    := by
-  intro N M _ hM
-  exact PEqualNP.Outside.L_lib_28884.checkDAG_sound (by omega) (by omega) hM 5 [] 21 (by simp) PEqualNP.Outside.L_lib_28884.proofDAG_ok
+set_option synthInstance.maxSize 4096 in
+set_option maxHeartbeats 4000000 in
+theorem PEqualNP.Outside.L_lib_28884 : let N : List (List ℕ) := [[2, 6], [2, 3], [3, 6], [4, 7, 8], [5, 7, 8], [0, 9], [1, 7], [1, 8], [1, 9], [0, 1]]
+∀ M : List (List ℕ), M.length = 10 →
+  (∀ v : ℕ, v < 10 → (∀ w ∈ N.getD v [], w ∈ M.getD v []) ∧ (∀ w ∈ M.getD v [], w < 10 ∧ w ≠ v) ∧ 3 ≤ (M.getD v []).toFinset.card) →
+  ∃ p q : ℕ → ℕ, p 0 = 0 ∧ q 0 = 1 ∧
+    (∀ i : ℕ, (p (i + 1) ∈ M.getD (p i) [] ∧ q (i + 1) ∈ M.getD (q i) [])) ∧
+    (∀ i j : ℕ, p i ≠ q j) := by
+  intro N M hlen hM
+  have hN : ∀ v, v < 10 → ∀ w ∈ L_lib_28884_aux.NN.getD v [], w ∈ M.getD v [] :=
+    fun v hv => (hM v hv).1
+  obtain ⟨a0, h0, h0a, h0b⟩ := L_lib_28884_aux.ext _ 2 6 (hM 0 (by norm_num)).2.2
+  obtain ⟨h0l, h0v⟩ := (hM 0 (by norm_num)).2.1 a0 h0
+  obtain ⟨a1, h1, h1a, h1b⟩ := L_lib_28884_aux.ext _ 2 3 (hM 1 (by norm_num)).2.2
+  obtain ⟨h1l, h1v⟩ := (hM 1 (by norm_num)).2.1 a1 h1
+  obtain ⟨a2, h2, h2a, h2b⟩ := L_lib_28884_aux.ext _ 3 6 (hM 2 (by norm_num)).2.2
+  obtain ⟨h2l, h2v⟩ := (hM 2 (by norm_num)).2.1 a2 h2
+  obtain ⟨a5, h5, h5a, h5b⟩ := L_lib_28884_aux.ext _ 0 9 (hM 5 (by norm_num)).2.2
+  obtain ⟨h5l, h5v⟩ := (hM 5 (by norm_num)).2.1 a5 h5
+  obtain ⟨a6, h6, h6a, h6b⟩ := L_lib_28884_aux.ext _ 1 7 (hM 6 (by norm_num)).2.2
+  obtain ⟨h6l, h6v⟩ := (hM 6 (by norm_num)).2.1 a6 h6
+  obtain ⟨a7, h7, h7a, h7b⟩ := L_lib_28884_aux.ext _ 1 8 (hM 7 (by norm_num)).2.2
+  obtain ⟨h7l, h7v⟩ := (hM 7 (by norm_num)).2.1 a7 h7
+  obtain ⟨a8, h8, h8a, h8b⟩ := L_lib_28884_aux.ext _ 1 9 (hM 8 (by norm_num)).2.2
+  obtain ⟨h8l, h8v⟩ := (hM 8 (by norm_num)).2.1 a8 h8
+  obtain ⟨a9, h9, h9a, h9b⟩ := L_lib_28884_aux.ext _ 0 1 (hM 9 (by norm_num)).2.2
+  obtain ⟨h9l, h9v⟩ := (hM 9 (by norm_num)).2.1 a9 h9
+  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl : a0 = 1 ∨ a0 = 3 ∨ a0 = 4 ∨ a0 = 5 ∨ a0 = 7 ∨ a0 = 8 ∨ a0 = 9 := by omega
+  · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl : a2 = 0 ∨ a2 = 1 ∨ a2 = 4 ∨ a2 = 5 ∨ a2 = 7 ∨ a2 = 8 ∨ a2 = 9 := by omega
+    · exact L_lib_28884_aux.key M [2, 3, 0, 4, 5, 9, 1, 1, 1, 1] [0, 2] [1, 3, 4, 5, 6, 7, 8, 9] [(2, 0)] hN h2 (by decide)
+    · exact L_lib_28884_aux.key M [6, 2, 1, 0, 0, 0, 7, 8, 9, 0] [0, 6, 7, 8, 9] [1, 2] [(2, 1)] hN h2 (by decide)
+    · exact L_lib_28884_aux.key M [2, 3, 4, 7, 5, 0, 1, 1, 1, 1] [0, 2, 4, 5] [1, 3, 6, 7, 8, 9] [(2, 4)] hN h2 (by decide)
+    · exact L_lib_28884_aux.key M [2, 3, 5, 4, 7, 0, 1, 1, 1, 1] [0, 2, 5] [1, 3, 4, 6, 7, 8, 9] [(2, 5)] hN h2 (by decide)
+    · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl : a6 = 0 ∨ a6 = 2 ∨ a6 = 3 ∨ a6 = 4 ∨ a6 = 5 ∨ a6 = 8 ∨ a6 = 9 := by omega
+      · exact L_lib_28884_aux.key M [6, 2, 3, 4, 5, 9, 0, 1, 1, 1] [0, 6] [1, 2, 3, 4, 5, 7, 8, 9] [(6, 0)] hN h6 (by decide)
+      · exact L_lib_28884_aux.key M [2, 3, 6, 4, 5, 9, 2, 1, 1, 1] [0, 2, 6] [1, 3, 4, 5, 7, 8, 9] [(6, 2)] hN h6 (by decide)
+      · exact L_lib_28884_aux.key M [6, 2, 7, 4, 5, 0, 3, 1, 1, 1] [0, 3, 4, 5, 6] [1, 2, 7, 8, 9] [(2, 7), (6, 3)] hN ⟨h2, h6⟩ (by decide)
+      · exact L_lib_28884_aux.key M [6, 2, 3, 7, 5, 0, 4, 1, 1, 1] [0, 4, 5, 6] [1, 2, 3, 7, 8, 9] [(6, 4)] hN h6 (by decide)
+      · exact L_lib_28884_aux.key M [6, 2, 3, 4, 7, 0, 5, 1, 1, 1] [0, 5, 6] [1, 2, 3, 4, 7, 8, 9] [(6, 5)] hN h6 (by decide)
+      · exact L_lib_28884_aux.key M [6, 2, 3, 4, 7, 0, 8, 1, 9, 0] [0, 6, 8, 9] [1, 2, 3, 4, 7] [(6, 8)] hN h6 (by decide)
+      · exact L_lib_28884_aux.key M [6, 2, 3, 4, 7, 0, 9, 1, 1, 0] [0, 6, 9] [1, 2, 3, 4, 7, 8] [(6, 9)] hN h6 (by decide)
+    · exact L_lib_28884_aux.key M [2, 3, 8, 4, 7, 0, 1, 1, 9, 0] [0, 2, 8, 9] [1, 3, 4, 6, 7] [(2, 8)] hN h2 (by decide)
+    · exact L_lib_28884_aux.key M [2, 3, 9, 4, 7, 0, 1, 1, 1, 0] [0, 2, 9] [1, 3, 4, 6, 7, 8] [(2, 9)] hN h2 (by decide)
+  · exact L_lib_28884_aux.key M [3, 2, 6, 4, 5, 0, 1, 1, 1, 1] [0, 3, 4, 5] [1, 2, 6, 7, 8, 9] [(0, 3)] hN h0 (by decide)
+  · exact L_lib_28884_aux.key M [4, 2, 3, 7, 5, 0, 1, 1, 1, 1] [0, 4, 5] [1, 2, 3, 6, 7, 8, 9] [(0, 4)] hN h0 (by decide)
+  · exact L_lib_28884_aux.key M [5, 2, 3, 4, 7, 0, 1, 1, 1, 1] [0, 5] [1, 2, 3, 4, 6, 7, 8, 9] [(0, 5)] hN h0 (by decide)
+  · exact L_lib_28884_aux.key M [7, 2, 6, 0, 0, 0, 1, 8, 9, 0] [0, 7, 8, 9] [1, 2, 6] [(0, 7)] hN h0 (by decide)
+  · exact L_lib_28884_aux.key M [8, 2, 3, 4, 7, 0, 1, 1, 9, 0] [0, 8, 9] [1, 2, 3, 4, 6, 7] [(0, 8)] hN h0 (by decide)
+  · exact L_lib_28884_aux.key M [9, 2, 3, 4, 7, 0, 1, 1, 1, 0] [0, 9] [1, 2, 3, 4, 6, 7, 8] [(0, 9)] hN h0 (by decide)
